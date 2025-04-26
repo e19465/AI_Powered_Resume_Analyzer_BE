@@ -1,0 +1,72 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resume Analyzer | Professional API Documentation</title>
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="{% static 'css/homepage.css' %}"
+    />
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="{% static 'css/navbar.css' %}"
+    />
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="{% static 'css/footer.css' %}"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="{% static 'image/logo.svg' %}"
+    />
+  </head>
+  <body>
+    {% include 'components/navbar.html' %}
+
+    <main class="container">
+      <section class="hero">
+        <h1>Welcome to API Portal</h1>
+        <p class="subtitle">
+          Access comprehensive API documentation and management tools
+        </p>
+      </section>
+
+      <section class="features">
+        <div class="feature-card">
+          <div class="card-content">
+            <i class="fas fa-download feature-icon"></i>
+            <h3>API Schema</h3>
+            <p>Download the complete API specification</p>
+          </div>
+          <a href="/api/v1/docs/schema/" class="btn">Download Schema</a>
+        </div>
+
+        <div class="feature-card">
+          <div class="card-content">
+            <i class="fas fa-book feature-icon"></i>
+            <h3>Documentation</h3>
+            <p>Interactive API documentation and testing</p>
+          </div>
+          <a href="/api/v1/docs/schema/ui/" class="btn">View Docs</a>
+        </div>
+      </section>
+    </main>
+
+    {% include 'components/footer.html' %}
+
+    <script src="{% static 'js/homepage.js' %}"></script>
+    <script src="{% static 'js/navbar.js' %}"></script>
+    <script src="{% static 'js/footer.js' %}"></script>
+  </body>
+</html>

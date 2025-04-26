@@ -1,0 +1,345 @@
+import uuid
+from rest_framework.views import APIView
+from rest_framework import status
+from rest_framework.exceptions import ValidationError, NotFound, PermissionDenied
+from drf_spectacular.utils import extend_schema
+from .models import JobDescription, Resume, AnalysisResult
+from utils.cloudinary import upload_file, delete_multiple_files_by_urls
+from utils.deepseek import ResumeAnalyzer
+from .comments import (
+    GroupResultsByAnalysisView_documentation, 
+    analizer_documentation, 
+    group_results_by_analysis_documentation, 
+    GroupResultsByAnalysisView_documentation,
+    DeleteAllAnalysisResultsView_documentation,
+    delete_all_analysis_results_documentation,
+    DeleteAnalysisGroupView_documentation,
+    delete_analysis_group_documentation,
+    DeleteSingleAnalysisResultView_documentation,
+    delete_single_analysis_result_documentation,
+)
+from django.db.models import Count, Avg
+from .serializers import JobDescriptionSerializer, ResumeSerializer, AnalysisResultSerializer
+from django.db import transaction
+from utils.api_response import ApiResponse
+from utils.custom_exceptions import BadRequest
+from utils.constants import RESUME_FOLDER
+##############################################################################################
+
+
+"""
+1. API to analyze resumes against a job description
+"""
+@extend_schema(tags=["Analyzer"], description=GroupResultsByAnalysisView_documentation)
+class AnalyzeResumeView(APIView):
+    @extend_schema(description=analizer_documentation)
+    def post(self, request, *args, **kwargs):
+        try:
+            # Retrieve job description and resumes from request
+            job_description_text = request.POST.get("job_description")
+            resume_files = request.FILES.getlist("resumes")
+
+            if not job_description_text:
+                raise BadRequest("Job description is required")
+
+            if not resume_files:
+                raise BadRequest("At least one resume is required")
+
+            # Save job description to the database
+            job_desc = JobDescription.objects.create(
+                user=request.user,
+                text=job_description_text
+            )
+
+            analyzer = ResumeAnalyzer()
+            resumes_data = []
+            resume_instances = []
+
+            for file in resume_files:
+                file_name = file.name if file.name else "untitled"
+                try:
+                    # Upload the file and create Resume object
+                    file_url = upload_file(file, RESUME_FOLDER)
+
+                    if not file_url:
+                        raise ValidationError("Error uploading file to Cloudinary")
+                    
+
+                    resume = Resume(user=request.user, file=file_url, original_filename=file_name)
+                    resume_instances.append(resume)
+
+                    # Extract text from resume
+                    resume_text = analyzer.extract_text(file)
+                    if resume_text.strip():  # Only add to list if resume has valid content
+                        resumes_data.append({
+                            "text": resume_text
+                        })
+                except Exception as e:
+                    print(f"[Resume Processing Error] {file_name}: {e}")
+                    raise ValidationError(f"Error processing resume {file_name}: {e}")
+
+            if not resumes_data:
+                raise BadRequest("No valid resumes processed")
+
+            # Save all Resume objects in batch
+            resumes = Resume.objects.bulk_create(resume_instances)
+
+            # After bulk_create, populate the resumes_data with the actual resume ids
+            for i, resume in enumerate(resumes):
+                resumes_data[i]["id"] = resume.id
+
+            # Analyze all resumes in batch
+            results = analyzer.compare_multiple_resumes(resumes_data, job_description_text)
+
+            # Generate a unique analysis ID for this batch of analyses
+            analysis_uuid = uuid.uuid4()
+
+            if not results or "analyses" not in results:
+                raise ValidationError("Error analyzing resumes: Invalid analysis result.")
+
+            # Prepare a list of AnalysisResult objects to save in bulk
+            analysis_results = [
+                AnalysisResult(
+                    resume_id=analysis["resume_id"],
+                    job_description=job_desc,
+                    score=analysis["score"],
+                    strengths=analysis["strengths"],
+                    improvements=analysis["improvements"],
+                    is_best_match=(analysis["resume_id"] == results["best_match"]),
+                    analysis=analysis_uuid
+                )
+                for analysis in results["analyses"]
+            ]
+
+            # Batch insert AnalysisResult objects into the database
+            AnalysisResult.objects.bulk_create(analysis_results)
+
+            # Return the response with results and analysis
+            return ApiResponse.success(
+                message="Analysis results processed successfully", 
+                data={
+                    "analysis": str(analysis_uuid),
+                    "results": results["analyses"],
+                    "best_match": results["best_match"]
+                }, 
+                status_code=status.HTTP_201_CREATED
+            )
+        
+        except BadRequest as e:
+            raise e
+        except ValidationError as e:
+            raise e
+        except Exception as e:
+            print(f"[Analyze Resume Error] {e}")
+            raise ValidationError(f"An error occurred while processing resumes - {e}")
+
+
+
+"""
+2. API to group analysis results by analysis UUID
+"""
+@extend_schema(tags=["Analyzer"], description=GroupResultsByAnalysisView_documentation)
+class GroupResultsByAnalysisView(APIView):
+
+    @extend_schema(description=group_results_by_analysis_documentation)
+    def get(self, request, *args, **kwargs):
+        try:
+            user = request.user
+
+            # Aggregate the results by analysis UUID (analysis field) but only for the current user's resumes
+            analysis_results = AnalysisResult.objects.filter(
+                resume__user=user  # Filter by the user associated with the resume
+            ).values('analysis').annotate(
+                resume_count=Count('id'),
+                avg_score=Avg('score')
+            ).order_by('analysis')
+
+            # Prepare a list to store grouped results
+            grouped_results = []
+
+            for result in analysis_results:
+                analysis_uuid = result['analysis']
+                
+                # Get the associated job description
+                job_description = JobDescription.objects.get(
+                    id=AnalysisResult.objects.filter(analysis=analysis_uuid).first().job_description.id
+                )
+
+                # Get all analysis results for this analysis UUID
+                results = AnalysisResult.objects.filter(analysis=analysis_uuid)
+
+                # Serialize the results and related models
+                analysis_results_data = AnalysisResultSerializer(results, many=True).data
+                job_description_data = JobDescriptionSerializer(job_description).data
+                
+                # For each result, fetch the associated resume details as well
+                for res_data in analysis_results_data:
+                    resume_id = res_data.get('resume')
+                    resume = Resume.objects.get(id=resume_id)
+                    resume_data = ResumeSerializer(resume).data
+                    res_data['resume_details'] = resume_data  # Add resume details into the result
+
+                # Append the grouped result as an object
+                grouped_results.append({
+                    'analysis_uuid': str(analysis_uuid),
+                    'job_description': job_description_data,
+                    'analysis_results': analysis_results_data,
+                    'resume_count': result['resume_count'],
+                    'avg_score': result['avg_score']
+                })
+
+            # Send the grouped results as a response
+            return ApiResponse.success(
+                message="Grouped results fetched successfully", 
+                data=grouped_results, 
+                status_code=status.HTTP_200_OK
+            )
+        except Exception as e:
+            print(f"[Group Results Error] {e}")
+            raise ValidationError(f"An error occurred while grouping results - {e}")
+
+
+
+"""
+3. API to delete all analysis results for the current user
+"""
+@extend_schema(tags=["Analyzer"], description=DeleteAllAnalysisResultsView_documentation)
+class DeleteAllAnalysisResultsView(APIView):
+
+    @extend_schema(description=delete_all_analysis_results_documentation)
+    def delete(self, request, *args, **kwargs):
+        try:
+            user = request.user
+            results = AnalysisResult.objects.filter(resume__user=user)
+
+            if not results.exists():
+                raise NotFound("No analysis results found for this user.")
+
+            # Get the resume IDs and their associated file URLs
+            resume_ids = list(results.values_list('resume_id', flat=True))
+            resumes = Resume.objects.filter(id__in=resume_ids, user=user)
+            
+            # Collect all file URLs to delete
+            file_urls = [resume.file for resume in resumes]
+
+            # Now delete the AnalysisResults, Resumes, and JobDescriptions
+            job_ids = list(results.values_list('job_description_id', flat=True))
+
+            with transaction.atomic():
+                results.delete()
+                resumes.delete()
+                JobDescription.objects.filter(id__in=job_ids, user=user).delete()
+            
+            # Delete the files first (Cloudinary deletion)
+            if file_urls:
+                 delete_multiple_files_by_urls(file_urls, folder_name=RESUME_FOLDER)
+                
+
+            # Return a success response
+            return ApiResponse.success(
+                message="All your analysis results and related data have been deleted.",
+                status_code=status.HTTP_200_OK
+            )
+        except NotFound as e:
+            raise e
+        except Exception as e:
+            raise ValidationError(f"Error while deleting all analysis results - {str(e)}")
+
+
+
+"""
+4. API to delete a single analysis group by analysis UUID
+"""
+@extend_schema(tags=["Analyzer"], description=DeleteAnalysisGroupView_documentation)
+class DeleteAnalysisGroupView(APIView):
+
+    @extend_schema(description=delete_analysis_group_documentation)
+    def delete(self, request, analysis_uuid, *args, **kwargs):
+        try:
+            try:
+                analysis_uuid = uuid.UUID(analysis_uuid)
+            except ValueError:
+                raise BadRequest("Invalid Analysis ID")
+
+            user = request.user
+            results = AnalysisResult.objects.filter(analysis=analysis_uuid)
+
+            if not results.exists():
+                raise NotFound("No analysis results found for the provided UUID.")
+
+            if not results.filter(resume__user=user).exists():
+                raise PermissionDenied("You do not have permission to delete this analysis group.")
+
+            # Collect IDs before deleting results
+            resume_ids = list(results.values_list('resume_id', flat=True))
+            job_ids = list(results.values_list('job_description_id', flat=True))
+
+            # Collect the URLs of the associated files for deletion
+            resume_files = list(Resume.objects.filter(id__in=resume_ids).values_list('file', flat=True))
+            
+            with transaction.atomic():
+                results.delete()
+                Resume.objects.filter(id__in=resume_ids, user=user).delete()
+                JobDescription.objects.filter(id__in=job_ids, user=user).delete()
+
+            if resume_files:
+                delete_multiple_files_by_urls(resume_files, folder_name=RESUME_FOLDER)
+
+            # return Response
+            return ApiResponse.success(
+                message=f"Analysis results for UUID {analysis_uuid} and related data deleted.",
+                status_code=status.HTTP_204_NO_CONTENT
+            )
+        except BadRequest as e:
+            raise e
+        except NotFound as e:
+            raise e
+        except PermissionDenied as e:
+            raise e
+        except Exception as e:
+            raise ValidationError(f"Error deleting group by analysis UUID - {str(e)}")
+
+
+
+"""
+5. API to delete a single analysis result by its ID
+"""
+@extend_schema(tags=["Analyzer"], description=DeleteSingleAnalysisResultView_documentation)
+class DeleteSingleAnalysisResultView(APIView):
+
+    @extend_schema(description=delete_single_analysis_result_documentation)
+    def delete(self, request, analysis_result_id, *args, **kwargs):
+        try:
+            result = AnalysisResult.objects.get(id=analysis_result_id)
+
+            if result.resume.user != request.user:
+                raise PermissionDenied(
+                    "You do not have permission to delete this analysis result."
+                )
+
+            resume = result.resume
+            job_description = result.job_description
+
+            # Collect the URL of the resume file for deletion
+            resume_file_url = resume.file
+            resume_files = [resume_file_url]  # Prepare the list of URLs to delete
+
+            with transaction.atomic():
+                result.delete()
+                resume.delete()
+                job_description.delete()
+
+            if resume_file_url and resume_files:
+                delete_multiple_files_by_urls(resume_files, folder_name=RESUME_FOLDER)
+
+            # return Response
+            return ApiResponse.success(
+                message=f"AnalysisResult {analysis_result_id} and related data deleted.",
+                status_code=status.HTTP_204_NO_CONTENT
+            )
+        except AnalysisResult.DoesNotExist:
+            raise NotFound("AnalysisResult not found.")
+        except PermissionDenied as e:
+            raise e
+        except Exception as e:
+            raise ValidationError(f"Error deleting analysis result by ID - {str(e)}")

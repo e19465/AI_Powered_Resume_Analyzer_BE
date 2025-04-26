@@ -1,0 +1,13 @@
+from django.shortcuts import render
+##############################################################################################
+
+def homepage_view(request):
+    return render(request, 'homepage.html')
+
+def error_404_view(request, exception):
+    return render(request, '404.html')
+
+def error_500_view(request):
+    return render(request, '500.html')
+
+

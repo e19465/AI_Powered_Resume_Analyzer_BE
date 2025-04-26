@@ -1,0 +1,23 @@
+{% load static %}
+<nav class="navbar">
+  <div class="nav-brand">
+    <a href="/" class="logo-link">
+      <img
+        src="{% static 'image/logo.svg' %}"
+        alt="Resume Analyzer Logo"
+        class="logo"
+      />
+    </a>
+    <div class="brand-text">
+      <span class="brand-name">Resume Analyzer</span>
+      <span class="brand-subtitle">
+        AI-powered resume analysis and management platform
+      </span>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="/api/v1/admin/" class="nav-link"
+      ><i class="fas fa-user-shield"></i> Admin Panel</a
+    >
+  </div>
+</nav>

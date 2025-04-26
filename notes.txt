@@ -1,0 +1,130 @@
+1. How to get authenticated user in a view
+------------------------------------------
+class MyProfileView(APIView):
+    def get(self, request):
+        user = request.user  # <-- This is the authenticated user
+        return Response({
+            "email": user.email,
+            "is_admin": user.is_admin(),
+        })
+
+
+####################################################################################
+
+
+2. Allow endpoints to be accessed by unauthenticated users
+----------------------------------------------------------
+
+i). All endpoints in this viewset will be accessible to unauthenticated users. 
+
+    from rest_framework.permissions import AllowAny
+
+    @extend_schema(tags=["User-Account"])
+    class CustomUserViewSet(UserViewSet):
+        permission_classes = [AllowAny]  # Allow any user to access this viewset
+        @extend_schema(description=me_documentation)
+        @action(["get", "put", "patch", "delete"], detail=False)
+        def me(self, request, *args, **kwargs):
+            return super().me(request, *args, **kwargs)
+
+ii). Specific methods inside a viewset can be made accessible to unauthenticated users.
+
+    from rest_framework.permissions import AllowAny
+
+    @extend_schema(tags=["User-Account"])
+    class CustomUserViewSet(UserViewSet):
+
+        def get_permissions(self):
+            if self.action == 'me':
+                return [AllowAny()]  # 👈 Allow unauthenticated users for 'me'
+            return super().get_permissions()  # default behavior for other actions
+        
+        @extend_schema(description=me_documentation)
+        @action(["get", "put", "patch", "delete"], detail=False)
+        def me(self, request, *args, **kwargs):
+            return super().me(request, *args, **kwargs)
+
+##################################################################################
+
+
+3. Creating custom exception handler for DRF
+--------------------------------------------
+
+** in backend/utils/exception.py place:
+
+    from rest_framework.views import exception_handler
+    from rest_framework.response import Response
+    from rest_framework import status
+
+    def custom_exception_handler(exc, context):
+        # Call DRF's default exception handler to get the standard error response
+        response = exception_handler(exc, context)
+
+        if response is not None:
+            # If the response data is a dictionary (typical validation error case)
+            if isinstance(response.data, dict):
+                error_messages = []
+
+                # Loop through each field and collect error messages
+                for field, messages in response.data.items():
+                    if isinstance(messages, list):
+                        # If multiple messages for a field, extend the list
+                        error_messages.extend(messages)
+                    else:
+                        # Otherwise, just add the message
+                        error_messages.append(str(messages))
+
+                # Join all messages with a space instead of using semicolons
+                error_message = " ".join(error_messages)
+            else:
+                # If the response data is not a dict, use it directly
+                error_message = str(response.data)
+
+            # Return the custom formatted response
+            return Response({
+                "error": error_message,
+                "status": response.status_code
+            }, status=response.status_code)
+
+        # If DRF's default handler couldn't handle the exception, return a generic error
+        return Response({
+            "error": "Something went wrong",
+            "status": status.HTTP_500_INTERNAL_SERVER_ERROR
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+** Put below in settings.py **
+
+    REST_FRAMEWORK = {
+        'EXCEPTION_HANDLER': 'backend.utils.exception.custom_exception_handler',
+    }
+
+** How to raise an error inside view so tha go though above exception_handler
+
+    from rest_framework.exceptions import ValidationError
+
+    raise this exception in your view:
+        raise ValidationError("This is a custom validation error.")
+
+####################################################################################
+
+4. remove local changes compared to github
+--------------------------------
+git reset --hard
+git clean -fd
+
+####################################################################################
+
+5. Whitenoise
+-------------
+collectstatic - py manage.py collectstatic
+
+####################################################################################
+
+6. Remove __pycache__ folder
+--------------------
+find . -type d -name "__pycache__" -exec rm -rf {} +
+
+####################################################################################
+
+
+
