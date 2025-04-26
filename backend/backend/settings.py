@@ -102,8 +102,8 @@ SPECTACULAR_SETTINGS = {
 
 # Djoser settings
 DJOSER = {
-    'PASSWORD_RESET_CONFIRM_URL': 'password-reset/{uid}/{token}',
-    'ACTIVATION_URL': 'activation/{uid}/{token}',
+    'PASSWORD_RESET_CONFIRM_URL': 'auth/reset-password/{uid}/{token}',
+    'ACTIVATION_URL': 'auth/activate-account/{uid}/{token}',
     'SEND_ACTIVATION_EMAIL': True,
     'USER_CREATE_PASSWORD_RETYPE': True, # re_password field should be added and same as password
     'PASSWORD_RESET_CONFIRM_RETYPE': True, # re_new_password filed should be added and same as new_password
