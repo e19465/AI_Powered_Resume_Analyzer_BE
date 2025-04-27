@@ -20,7 +20,7 @@ from .comments import (
     GetAnalysisByAnalysisUUIDView_documentation,
     get_analysis_by_analysis_uuid_documentation,
 )
-from django.db.models import Count, Avg
+from django.db.models import Count, Avg, Max
 from .serializers import JobDescriptionSerializer, ResumeSerializer, AnalysisResultSerializer
 from django.db import transaction
 from utils.api_response import ApiResponse
@@ -153,7 +153,8 @@ class GroupResultsByAnalysisView(APIView):
                 resume__user=user  # Filter by the user associated with the resume
             ).values('analysis').annotate(
                 resume_count=Count('id'),
-                avg_score=Avg('score')
+                avg_score=Avg('score'),
+                date=Max('analysis_date')
             ).order_by('analysis')
 
             # Prepare a list to store grouped results
@@ -163,7 +164,8 @@ class GroupResultsByAnalysisView(APIView):
                 grouped_results.append({
                     'analysis_uuid': str(result['analysis']),
                     'resume_count': result['resume_count'],
-                    'avg_score': result['avg_score']
+                    'avg_score': result['avg_score'],
+                    'date': result['date']
                 })
 
             # Send the grouped results as a response
