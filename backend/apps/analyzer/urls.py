@@ -4,7 +4,8 @@ from .views import (
     GroupResultsByAnalysisView,
     DeleteAllAnalysisResultsView,
     DeleteAnalysisGroupView,
-    DeleteSingleAnalysisResultView
+    DeleteSingleAnalysisResultView,
+    GetAnalysisByAnalysisUUIDView
 )
 ##############################################################################################
 
@@ -15,6 +16,9 @@ urlpatterns = [
 
     # Group Results by Analysis
     path('group-results/', GroupResultsByAnalysisView.as_view(), name='group_results'),
+
+    # Get Analysis by Analysis UUID
+    path('get-analysis/<str:analysis_uuid>/', GetAnalysisByAnalysisUUIDView.as_view(), name='get_analysis_by_analysis_uuid'),
 
     # Delete Analysis
     path('delete-all-analysis-results/', DeleteAllAnalysisResultsView.as_view(), name='delete_all_analysis_results'),

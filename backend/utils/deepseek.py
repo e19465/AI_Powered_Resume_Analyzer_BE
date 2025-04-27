@@ -71,17 +71,21 @@ class ResumeAnalyzer:
                 model=settings.LLM_MODEL,
                 messages=[{"role": "user", "content": prompt}],
             )
+
             try:
                 response_content =  response.choices[0].message.content
             except Exception as e:
+                print(f"Error occured getting content: ", e)
                 raise ValidationError(response)
             
             cleaned_content = response_content.strip("```json\n").strip("```")
+            print("cleaned content: ", cleaned_content)
             return json.loads(cleaned_content)
         
         except json.JSONDecodeError as e:
             raise ValidationError(f"Invalid JSON response: {e}")
         except Exception as e:
+            print(f"Error analyzing resume: {e}")
             raise Exception(f"Error analyzing resume: {e}")
 
     def compare_multiple_resumes(self, resumes_data, job_description):

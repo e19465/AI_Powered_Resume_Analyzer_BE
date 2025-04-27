@@ -17,6 +17,8 @@ from .comments import (
     delete_analysis_group_documentation,
     DeleteSingleAnalysisResultView_documentation,
     delete_single_analysis_result_documentation,
+    GetAnalysisByAnalysisUUIDView_documentation,
+    get_analysis_by_analysis_uuid_documentation,
 )
 from django.db.models import Count, Avg
 from .serializers import JobDescriptionSerializer, ResumeSerializer, AnalysisResultSerializer
@@ -158,32 +160,8 @@ class GroupResultsByAnalysisView(APIView):
             grouped_results = []
 
             for result in analysis_results:
-                analysis_uuid = result['analysis']
-                
-                # Get the associated job description
-                job_description = JobDescription.objects.get(
-                    id=AnalysisResult.objects.filter(analysis=analysis_uuid).first().job_description.id
-                )
-
-                # Get all analysis results for this analysis UUID
-                results = AnalysisResult.objects.filter(analysis=analysis_uuid)
-
-                # Serialize the results and related models
-                analysis_results_data = AnalysisResultSerializer(results, many=True).data
-                job_description_data = JobDescriptionSerializer(job_description).data
-                
-                # For each result, fetch the associated resume details as well
-                for res_data in analysis_results_data:
-                    resume_id = res_data.get('resume')
-                    resume = Resume.objects.get(id=resume_id)
-                    resume_data = ResumeSerializer(resume).data
-                    res_data['resume_details'] = resume_data  # Add resume details into the result
-
-                # Append the grouped result as an object
                 grouped_results.append({
-                    'analysis_uuid': str(analysis_uuid),
-                    'job_description': job_description_data,
-                    'analysis_results': analysis_results_data,
+                    'analysis_uuid': str(result['analysis']),
                     'resume_count': result['resume_count'],
                     'avg_score': result['avg_score']
                 })
@@ -201,7 +179,60 @@ class GroupResultsByAnalysisView(APIView):
 
 
 """
-3. API to delete all analysis results for the current user
+3. API to get analysis by analysis UUID
+"""
+@extend_schema(tags=["Analyzer"], description=GetAnalysisByAnalysisUUIDView_documentation)
+class GetAnalysisByAnalysisUUIDView(APIView):
+
+    @extend_schema(description=get_analysis_by_analysis_uuid_documentation)
+    def get(self, request,analysis_uuid, *args, **kwargs):
+        try:
+            user = request.user
+            try:
+                analysis_uuid = uuid.UUID(analysis_uuid)
+            except ValueError:
+                raise BadRequest("Invalid Analysis ID")
+
+            analysis_results = AnalysisResult.objects.filter(analysis=analysis_uuid, resume__user=user)
+
+            if not analysis_results.exists():
+                raise NotFound("No analysis results found for the provided UUID.")
+            
+            # Get the job description for this analysis
+            job_description = JobDescription.objects.get(
+                id=analysis_results.first().job_description.id
+            )
+            job_description_data = JobDescriptionSerializer(job_description).data
+
+            # Get analysis results and add resume details
+            analysis_results_data = AnalysisResultSerializer(analysis_results, many=True).data
+            for result in analysis_results_data:
+                resume = Resume.objects.get(id=result['resume'])
+                resume_data = ResumeSerializer(resume).data
+                result['resume_details'] = resume_data
+
+            # add job description to the analysis results
+            for result in analysis_results_data:
+                result['job_description'] = job_description_data
+
+
+            return ApiResponse.success(
+                message="Analysis results fetched successfully", 
+                data=analysis_results_data, 
+                status_code=status.HTTP_200_OK
+            )
+        
+        except BadRequest as e:
+            raise e
+        except NotFound as e:
+            raise e
+        except Exception as e:
+            print(f"[Get Analysis By Analysis UUID Error] {e}")
+            raise ValidationError(f"An error occurred while getting analysis by analysis UUID - {e}")
+
+
+"""
+4. API to delete all analysis results for the current user
 """
 @extend_schema(tags=["Analyzer"], description=DeleteAllAnalysisResultsView_documentation)
 class DeleteAllAnalysisResultsView(APIView):
@@ -248,7 +279,7 @@ class DeleteAllAnalysisResultsView(APIView):
 
 
 """
-4. API to delete a single analysis group by analysis UUID
+5. API to delete a single analysis group by analysis UUID
 """
 @extend_schema(tags=["Analyzer"], description=DeleteAnalysisGroupView_documentation)
 class DeleteAnalysisGroupView(APIView):
@@ -302,7 +333,7 @@ class DeleteAnalysisGroupView(APIView):
 
 
 """
-5. API to delete a single analysis result by its ID
+6. API to delete a single analysis result by its ID
 """
 @extend_schema(tags=["Analyzer"], description=DeleteSingleAnalysisResultView_documentation)
 class DeleteSingleAnalysisResultView(APIView):

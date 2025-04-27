@@ -82,95 +82,168 @@ Status Codes:
 
 
 GroupResultsByAnalysisView_documentation = """
-## Group Results by Analysis UUID
-**View to group and display analysis results by their associated analysis UUID.**
+📄 GroupResultsByAnalysisView
+-----------------------------
+API View to group Analysis Results by their associated Analysis UUIDs for the current user.
 
-This endpoint aggregates the analysis results, grouping them by the unique `analysis` UUID field. 
-For each analysis group, it provides detailed information such as:
+This endpoint retrieves all `AnalysisResult` entries linked to resumes belonging to the authenticated user,
+groups them based on the `analysis` UUID, and returns:
+- Total count of resumes analyzed per analysis
+- Average score for each analysis group
 
-- **Job description** used for the analysis.
-- **Analysis results** for each resume analyzed.
-- **Resume count**: Total number of resumes in the group.
-- **Average score**: Average score across all resumes in the group.
+🔗 Linked Models:
+- Resume
+- AnalysisResult
 
-### Response Format
-The response will contain a list of objects, each representing a group of results. Each group will contain:
-- `analysis_uuid`: The unique UUID for the analysis.
-- `job_description`: The serialized job description details used for comparison.
-- `analysis_results`: The list of individual analysis results with their respective resumes, strengths, weaknesses, etc.
-- `resume_count`: The total number of resumes in the group.
-- `avg_score`: The average score of the group based on all analyzed resumes.
-
----
-### Example Response:
-```json
-[
-    {
-    "analysis_uuid": "some-uuid-1",
-    "job_description": {
-        "id": 1,
-        "user": 1,
-        "text": "Job description text here",
-        "uploaded_at": "2025-04-25T12:00:00Z"
-    },
-    "analysis_results": [
-        {
-        "id": 1,
-        "resume": 1,
-        "job_description": 1,
-        "score": 95.5,
-        "strengths": {"skills": ["Python", "Django"]},
-        "improvements": {"skills": ["React"]},
-        "analysis_date": "2025-04-25T12:00:00Z",
-        "is_best_match": true,
-        "resume_details": {
-            "id": 1,
-            "user": 1,
-            "file": "https://cloudinary.com/file/url",
-            "original_filename": "resume.pdf",
-            "uploaded_at": "2025-04-25T11:00:00Z"
-        }
-        }
-    ],
-    "resume_count": 1,
-    "avg_score": 92.3
-    }
-]
-```
-
-### Permissions:
-- The user must be authenticated to access this endpoint.
-
-### Error Handling:
-- **400 Bad Request**: If there is an error during the processing of the analysis results.
-- **500 Internal Server Error**: If there is an unexpected error in the processing of the data.
-
-### Parameters:
-- None (GET method)
-
----
+🚀 Features:
+- Filters only the current user's data
+- Aggregates results: counts and averages
+- Provides clean, grouped output
 """
 
 
 
 group_results_by_analysis_documentation = """
-**Group the analysis results by the analysis UUID and return detailed information for each group.**
+-----------------------------------
+Retrieves grouped analysis results for the current authenticated user.
 
-This method will aggregate the analysis results based on their associated `analysis` UUID field. For each 
-group, the method will retrieve the related job description, serialize the analysis results, and include 
-detailed information about the resumes associated with each result.
+📥 Input:
+- Authentication required.
+- Optional query parameters: *(None for now)*
 
-### Steps:
-1. **Aggregate Results**: Count the resumes and calculate the average score for each analysis UUID.
-2. **Retrieve Associated Job Description**: For each analysis group, fetch the job description used for the analysis.
-3. **Serialize Data**: Serialize the analysis results and the related resume data.
-4. **Send Grouped Results**: Return the results grouped by analysis UUID.
+📤 Output:
+- `analysis_uuid` (UUID): The unique ID of the analysis.
+- `resume_count` (int): Number of resumes analyzed under this analysis.
+- `avg_score` (float): Average score across all associated resumes.
 
----
-:param request: The HTTP request object.
-:param args: Additional positional arguments for the view.
-:param kwargs: Additional keyword arguments for the view.
-:return: A Response object containing the grouped analysis results.
+🛠️ Process Flow:
+1. Authenticate the user.
+2. Filter all `AnalysisResult` entries linked to user's resumes.
+3. Group results by `analysis` field.
+4. Calculate:
+    - Total number of resumes per analysis (resume_count)
+    - Average score (avg_score)
+5. Format and return the data in a grouped list format.
+
+⚠️ Exceptions:
+- If an unexpected error occurs during fetching or grouping, raises a ValidationError.
+
+🧩 Example Success Response:
+```json
+{
+    "success": true,
+    "message": "Grouped results fetched successfully",
+    "data": [
+        {
+            "analysis_uuid": "d0f5f5d8-7a8d-4a5b-8e9c-5cfc5a17a830",
+            "resume_count": 5,
+            "avg_score": 82.5
+        },
+        ...
+    ]
+}
+```
+
+🧩 Example Error Response:
+```json
+{
+    "success": false,
+    "error": "An error occurred while grouping results - [Error Details]",
+    "data": null
+}
+```
+"""
+
+
+
+GetAnalysisByAnalysisUUIDView_documentation = """
+📄 GetAnalysisByAnalysisUUIDView
+---------------------------------
+API View to retrieve **all analysis results** linked to a specific **Analysis UUID** for the current authenticated user.
+
+This view fetches:
+- All `AnalysisResult` entries for a given `analysis_uuid`.
+- Related `Resume` details for each analysis result.
+- The associated `JobDescription` once per analysis (shared across all results).
+
+🔗 Linked Models:
+- AnalysisResult
+- Resume
+- JobDescription
+
+🚀 Features:
+- Validates the given `analysis_uuid`.
+- Secures data access: only user's resumes are considered.
+- Combines resume details and job description into the final response.
+
+"""
+
+
+
+get_analysis_by_analysis_uuid_documentation = """
+🛠️ Handle GET Request
+---------------------------
+Fetches all analysis results and related data for the given `analysis_uuid` that belongs to the authenticated user.
+
+🎯 Inputs:
+- `analysis_uuid` (path param): The UUID of the analysis.
+- Authentication required (via `request.user`).
+
+📤 Outputs:
+- List of analysis results, each enriched with:
+    - Resume details
+    - Shared Job Description details
+
+🛠️ Process Flow:
+1. Validate that the `analysis_uuid` is a valid UUID.
+2. Filter `AnalysisResult` records by UUID and user's resumes.
+3. Fetch the associated `JobDescription`.
+4. Fetch and embed `Resume` details into each analysis result.
+5. Attach the common `JobDescription` to each result.
+6. Return all enriched results.
+
+⚠️ Exceptions:
+- `BadRequest`: If the analysis UUID is invalid.
+- `NotFound`: If no analysis results are found for the given UUID.
+- `ValidationError`: For any unexpected error during the process.
+
+🧩 Example Success Response:
+```json
+{
+    "success": true,
+    "message": "Analysis results fetched successfully",
+    "data": [
+        {
+            "id": 101,
+            "resume": 55,
+            "job_description": {...},
+            "score": 85.5,
+            "strengths": "...",
+            "improvements": "...",
+            "analysis_date": "2024-08-28T12:00:00Z",
+            "is_best_match": true,
+            "analysis": "d0f5f5d8-7a8d-4a5b-8e9c-5cfc5a17a830",
+            "resume_details": {
+                "id": 55,
+                "user": 1,
+                "file": "resume.pdf",
+                "original_filename": "Resume2024.pdf",
+                "uploaded_at": "2024-08-28T10:00:00Z"
+            }
+        },
+        ...
+    ]
+}
+```
+
+🧩 Example Error Response:
+```json
+{
+    "success": false,
+    "error": "Invalid Analysis ID",
+    "data": null
+}
+```
 """
 
 
@@ -288,6 +361,7 @@ Raises:
 """
 
 
+
 DeleteSingleAnalysisResultView_documentation = """
 🗑️ DeleteSingleAnalysisResultView
 ----------------------------------------
@@ -307,6 +381,8 @@ Permissions:
 HTTP Method:
 - DELETE
 """
+
+
 
 delete_single_analysis_result_documentation = """
 🛠️ Handle DELETE Request
