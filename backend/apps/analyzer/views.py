@@ -213,14 +213,15 @@ class GetAnalysisByAnalysisUUIDView(APIView):
                 resume_data = ResumeSerializer(resume).data
                 result['resume_details'] = resume_data
 
-            # add job description to the analysis results
-            for result in analysis_results_data:
-                result['job_description'] = job_description_data
+            response = {
+                'job_description': job_description_data,
+                'results': analysis_results_data
+            }
 
 
             return ApiResponse.success(
                 message="Analysis results fetched successfully", 
-                data=analysis_results_data, 
+                data=response, 
                 status_code=status.HTTP_200_OK
             )
         
