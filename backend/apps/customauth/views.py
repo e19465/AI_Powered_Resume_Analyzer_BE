@@ -28,9 +28,10 @@ from .comments import (
 from rest_framework.exceptions import NotFound
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import get_user_model
-##############################################################################################
+
 User = get_user_model()
 ##############################################################################################
+
 
 
 """
@@ -95,7 +96,8 @@ class CustomTokenObtainPairView(TokenObtainPairView):
 
         # return response
         return response
-    
+
+
 
 """
 3. Responsible for refreshing JWT tokens and set new tokens in Cookies.
@@ -135,6 +137,7 @@ class CustomTokenVerifyView(TokenVerifyView):
 
         # return response
         return response
+
 
 
 """

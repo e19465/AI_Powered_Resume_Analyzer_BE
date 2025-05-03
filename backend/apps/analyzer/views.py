@@ -29,6 +29,7 @@ from utils.constants import RESUME_FOLDER
 ##############################################################################################
 
 
+
 """
 1. API to analyze resumes against a job description
 """
@@ -232,6 +233,7 @@ class GetAnalysisByAnalysisUUIDView(APIView):
         except Exception as e:
             print(f"[Get Analysis By Analysis UUID Error] {e}")
             raise ValidationError(f"An error occurred while getting analysis by analysis UUID - {e}")
+
 
 
 """

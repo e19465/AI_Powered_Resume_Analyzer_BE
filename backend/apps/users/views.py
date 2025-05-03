@@ -16,10 +16,11 @@ from .comments import (
 )
 from utils.api_response import ApiResponse
 from rest_framework import status
-##############################################################################################
 
 User = get_user_model()
 ##############################################################################################
+
+
 
 @extend_schema(tags=["User-Account"], description=viewset_documentation)
 class CustomUserViewSet(UserViewSet):

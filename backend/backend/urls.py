@@ -36,6 +36,9 @@ urlpatterns = [
     # Analyzer
     path(api_url('analyzer/'), include('analyzer.urls')),
 
+    # Newsletter
+    path(api_url('newsletter/'), include('newsletter.urls')),
+
     # Swagger API documentation
     path(api_url('docs/schema/'), SpectacularAPIView.as_view(), name="schema"),
     path(api_url('docs/schema/ui/'), SpectacularSwaggerView.as_view()),
