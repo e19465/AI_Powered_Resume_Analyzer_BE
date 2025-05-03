@@ -18,6 +18,10 @@ from .comments import (
 )
 from django.conf import settings
 from rest_framework.permissions import AllowAny
+from django.core.mail import send_mail
+from django.template.loader import render_to_string
+from django.utils.html import strip_tags
+from datetime import datetime
 
 User = get_user_model()
 ##############################################################################################
@@ -97,6 +101,7 @@ class NewsLetterGetAllView(APIView):
 """
 @extend_schema(tags=["Newsletter"], description="")
 class NewsLetterSendUnsubscribeLinkView(APIView):
+    permission_classes = [AllowAny]
 
     @extend_schema(description="")
     def post(self, request, *args, **kwargs):
@@ -110,27 +115,40 @@ class NewsLetterSendUnsubscribeLinkView(APIView):
             news_letter = NewsLetter.objects.get(email=email)
             
             # reset link
-            url = f"{settings.SITE_URL}/newsletter/unsubscribe/{news_letter.token}"
+            # user_email = news_letter.email
+            # TODO: change to user email in production
+            user_email = "mydemoproject10@gmail.com"
+            unsubscribe_url = settings.EMAIL_DOMAIN + f"/newsletter/unsubscribe/{news_letter.token}"
 
 
             
             # send email to user with the link to unsubscribe
-            # TODO: send email to user with the link to unsubscribe
-            # send_mail(
-            #     subject="Newsletter Unsubscribe Link",
-            #     message=f"Click the link to unsubscribe from the newsletter: {url}",
-            #     from_email=settings.DEFAULT_FROM_EMAIL,
-            #     recipient_list=[email]
-            # )
+            # Use the custom HTML template
+            context = {
+                "unsubscribe_url": unsubscribe_url,
+                "year": datetime.now().year
+            }
+            subject = "Unsubscribe from Our Newsletter"
+            html_message = render_to_string("emails/unsubscribe_newsletter.html", context)
+            plain_message = strip_tags(html_message)
+            from_email = settings.DEFAULT_FROM_EMAIL
+            recipient_list = [user_email]
+
+            send_mail(
+                subject=subject,
+                message=plain_message,
+                from_email=from_email,
+                recipient_list=recipient_list,
+                html_message=html_message
+            )
 
             return ApiResponse.success(
                 message="Newsletter unsubscribe link sent successfully",
-                data={
-                    "url": url
-                },
+                data={"url": unsubscribe_url},
                 status_code=status.HTTP_200_OK
             )
-        
+        except NewsLetter.DoesNotExist:
+            raise NotFound("Newsletter subscription not found")
         except BadRequest as e:
             raise e
         except Exception as e:

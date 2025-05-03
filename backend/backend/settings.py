@@ -35,9 +35,10 @@ ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost, 127.0.0.1').split(',
 API_VERSION = os.environ.get('API_VERSION', 'v1')
 API_PREFIX = f"api/{API_VERSION}"
 BE_DOMAIN = os.environ.get('BE_DOMAIN')
-DOMAIN = os.environ.get('FE_DOMAIN')
+DOMAIN = os.environ.get('SITE_URL')
 SITE_NAME = os.environ.get('SITE_NAME', 'Resume Analyzer')
 SITE_URL = os.environ.get('SITE_URL', '')
+EMAIL_DOMAIN = os.environ.get('EMAIL_DOMAIN')
 
 # Application definition
 

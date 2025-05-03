@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Unsubscribe from Newsletter</title>
+    <style>
+      body {
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        background-color: #f9f9f9;
+        margin: 0;
+        padding: 0;
+      }
+      .container {
+        background-color: #ffffff;
+        max-width: 600px;
+        margin: 40px auto;
+        padding: 30px;
+        border-radius: 8px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      }
+      h2 {
+        color: #333333;
+      }
+      p {
+        color: #555555;
+        line-height: 1.6;
+      }
+      .button {
+        display: block;
+        width: 100%;
+        padding: 15px 30px;
+        background-color: #dc3545;
+        color: #ffffff !important;
+        text-decoration: none;
+        border-radius: 5px;
+        font-weight: bold;
+        font-size: 16px;
+        text-align: center;
+        transition: background-color 0.3s ease;
+      }
+      .button:hover {
+        background-color: #c82333;
+      }
+      .url-section {
+        margin: 25px 0;
+        padding: 20px;
+        background-color: #f8f9fa;
+        border-radius: 5px;
+        border: 1px solid #dee2e6;
+      }
+      .url-text {
+        word-break: break-all;
+        color: #0056b3;
+        font-family: monospace;
+        font-size: 14px;
+        line-height: 1.4;
+      }
+      .footer {
+        text-align: center;
+        font-size: 12px;
+        color: #aaaaaa;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 1px solid #eeeeee;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>We're sorry to see you go 😢</h2>
+      <p>Hello,</p>
+      <p>We noticed you requested to unsubscribe from our newsletter.</p>
+      <p>
+        If this was intentional, you can unsubscribe by clicking the button
+        below:
+      </p>
+
+      <table width="100%" cellspacing="0" cellpadding="0">
+        <tr>
+          <td align="center">
+            <a href="{{ unsubscribe_url }}" class="button"> Unsubscribe Now </a>
+          </td>
+        </tr>
+      </table>
+
+      <div class="url-section">
+        <p style="margin-bottom: 10px">
+          If the button doesn't work, copy and paste this URL into your browser:
+        </p>
+        <p class="url-text">{{ unsubscribe_url }}</p>
+      </div>
+
+      <p>
+        If you didn't request this, please ignore this email. Your subscription
+        will remain active.
+      </p>
+
+      <div class="footer">
+        &copy; {{ year }} Resume Analyzer. All rights reserved.
+      </div>
+    </div>
+  </body>
+</html>
