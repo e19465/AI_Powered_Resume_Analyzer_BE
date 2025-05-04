@@ -108,7 +108,10 @@ class CustomTokenRefreshView(TokenRefreshView):
     def post(self, request, *args, **kwargs):
         refresh_token = get_cookie_from_request(request, 'refresh')
         if refresh_token:
-            request.data['refresh'] = refresh_token
+            # Create a mutable copy of request.data
+            mutable_data = request.data.copy()
+            mutable_data['refresh'] = refresh_token
+            request._full_data = mutable_data
         
         response = super().post(request, *args, **kwargs)
 

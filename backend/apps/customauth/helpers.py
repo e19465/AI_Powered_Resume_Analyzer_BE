@@ -1,4 +1,5 @@
 from django.conf import settings
+from datetime import datetime, timedelta
 ##############################################################################################
 
 """
@@ -7,14 +8,15 @@ from django.conf import settings
 def set_cookie_to_reponse(response, type, token):
     data_key = 'AUTH_ACCESS_COOKIE_NAME' if type == 'access' else 'AUTH_REFRESH_COOKIE_NAME'
     lifetime_key = 'AUTH_ACCESS_COOKIE_LIFETIME' if type == 'access' else 'AUTH_REFRESH_COOKIE_LIFETIME'
+
     response.set_cookie(
         key=settings.SIMPLE_JWT[data_key],
         value=token,
         httponly=settings.SIMPLE_JWT['AUTH_COOKIE_HTTP_ONLY'],
         samesite=settings.SIMPLE_JWT['AUTH_COOKIE_SAMESITE'],
-        secure=settings.SIMPLE_JWT['AUTH_COOKIE_SECURE'],
+        secure=True,
         path=settings.SIMPLE_JWT['AUTH_COOKIE_PATH'],
-        max_age=settings.SIMPLE_JWT[lifetime_key],
+        max_age=settings.SIMPLE_JWT[lifetime_key]
     )
 
 

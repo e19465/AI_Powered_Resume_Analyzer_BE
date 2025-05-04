@@ -211,9 +211,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 # CORS settings
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000"
-]
+CORS_ALLOWED_ORIGINS = os.environ.get('CORS_ALLOWED_ORIGINS').split(',')
 CORS_ALLOW_METHODS = (
     "DELETE",
     "GET",
@@ -231,6 +229,7 @@ CORS_ALLOW_HEADERS = (
     "x-csrftoken",
     "x-requested-with",
 )
+CSRF_TRUSTED_ORIGINS = os.environ.get('CSRF_TRUSTED_ORIGINS').split(',')
 
 
 # JWT settings
@@ -247,7 +246,7 @@ SIMPLE_JWT = {
     "AUTH_ACCESS_COOKIE_NAME": "access",
     "AUTH_REFRESH_COOKIE_NAME": "refresh",
     "AUTH_COOKIE_SAMESITE": "None",
-    "AUTH_COOKIE_SECURE": os.environ.get('ENVIRONMENT', 'development') == 'production',
+    "AUTH_COOKIE_SECURE": True,
     "AUTH_COOKIE_HTTP_ONLY": True,
     "AUTH_COOKIE_PATH": "/",
 
