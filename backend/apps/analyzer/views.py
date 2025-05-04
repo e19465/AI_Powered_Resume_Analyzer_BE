@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework import status
 from rest_framework.exceptions import ValidationError, NotFound, PermissionDenied
 from drf_spectacular.utils import extend_schema
-from .models import JobDescription, Resume, AnalysisResult
+from .models import JobDescription, Resume, AnalysisResult, AnalysisTitles
 from utils.cloudinary import upload_file, delete_multiple_files_by_urls
 from utils.deepseek import ResumeAnalyzer
 from .comments import (
@@ -41,12 +41,16 @@ class AnalyzeResumeView(APIView):
             # Retrieve job description and resumes from request
             job_description_text = request.POST.get("job_description")
             resume_files = request.FILES.getlist("resumes")
+            title = request.POST.get("title")
 
             if not job_description_text:
                 raise BadRequest("Job description is required")
 
             if not resume_files:
                 raise BadRequest("At least one resume is required")
+            
+            if not title:
+                raise BadRequest("Title is required")
 
             # Save job description to the database
             job_desc = JobDescription.objects.create(
@@ -117,6 +121,12 @@ class AnalyzeResumeView(APIView):
             # Batch insert AnalysisResult objects into the database
             AnalysisResult.objects.bulk_create(analysis_results)
 
+            # Create AnalysisTitles object
+            AnalysisTitles.objects.create(
+                title=title,
+                analysis=analysis_uuid
+            )
+
             # Return the response with results and analysis
             return ApiResponse.success(
                 message="Analysis results processed successfully", 
@@ -162,11 +172,19 @@ class GroupResultsByAnalysisView(APIView):
             grouped_results = []
 
             for result in analysis_results:
+                # Get the title for this analysis
+                try:
+                    title_obj = AnalysisTitles.objects.get(analysis=result['analysis'])
+                    title = title_obj.title
+                except AnalysisTitles.DoesNotExist:
+                    title = "Untitled"
+
                 grouped_results.append({
                     'analysis_uuid': str(result['analysis']),
                     'resume_count': result['resume_count'],
                     'avg_score': result['avg_score'],
-                    'date': result['date']
+                    'date': result['date'],
+                    'title': title
                 })
 
             # Send the grouped results as a response

@@ -1,6 +1,7 @@
 import uuid
 from django.db import models
 from django.contrib.auth import get_user_model
+
 User = get_user_model()
 ##############################################################################################
 
@@ -13,6 +14,8 @@ class JobDescription(models.Model):
     def __str__(self):
         return f"JobDescription {self.uploaded_at}"
 
+
+
 class Resume(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     file = models.CharField(max_length=500)
@@ -21,6 +24,8 @@ class Resume(models.Model):
 
     def __str__(self):
         return f"Resume {self.original_filename} - {self.uploaded_at}"
+
+
 
 class AnalysisResult(models.Model):
     resume = models.ForeignKey(Resume, on_delete=models.CASCADE)
@@ -34,3 +39,14 @@ class AnalysisResult(models.Model):
 
     def __str__(self):
         return f"AnalysisResult {self.analysis} - Resume {self.resume_id}"
+    
+
+
+class AnalysisTitles(models.Model):
+    title = models.CharField(max_length=100)
+    analysis = models.UUIDField(default=uuid.uuid4, editable=False, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"AnalysisTitles {self.title} - {self.created_at}"
+
