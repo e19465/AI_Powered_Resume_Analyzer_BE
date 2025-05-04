@@ -40,7 +40,7 @@ class AnalyzeResumeView(APIView):
         try:
             # Retrieve job description and resumes from request
             job_description_text = request.POST.get("job_description")
-            resume_files = request.FILES.getlist("resumes")
+            resume_files = request.FILES.getlist("resumes") or []
             title = request.POST.get("title")
 
             if not job_description_text:
@@ -51,6 +51,9 @@ class AnalyzeResumeView(APIView):
             
             if not title:
                 raise BadRequest("Title is required")
+            
+            if len(resume_files) > 10:
+                raise BadRequest("You can only upload up to 10 resumes at a time")
 
             # Save job description to the database
             job_desc = JobDescription.objects.create(

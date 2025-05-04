@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     'customauth',
     'analyzer',
     'newsletter',
+    'shared',
 
     # external apps
     'rest_framework', # Django REST framework
