@@ -39,6 +39,7 @@ User = get_user_model()
 """
 @extend_schema(tags=["Social Authentication"], description=social_auth_documentation)
 class CustomProviderAuthView(ProviderAuthView):
+
     @extend_schema(description=social_auth_post_method_documentation)
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
@@ -72,7 +73,6 @@ class CustomProviderAuthView(ProviderAuthView):
 
                 except User.DoesNotExist:
                     raise NotFound('Authenticated user not found.')
-
         return response
     
 
