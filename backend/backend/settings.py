@@ -30,7 +30,8 @@ DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 # DEBUG = False
 
 # SECURITY WARNING: define the correct hosts in production!
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost, 127.0.0.1').split(',')
+ALLOWED_HOSTS = os.environ.get('APP_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+
 
 API_VERSION = os.environ.get('API_VERSION', 'v1')
 API_PREFIX = f"api/{API_VERSION}"
