@@ -63,8 +63,8 @@ A powerful backend application that leverages AI to analyze resumes, find the be
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/yourusername/resume-analyzer.git
-cd resume-analyzer
+git clone https://github.com/e19465/AI_Powered_Resume_Analyzer_BE.git
+cd AI_Powered_Resume_Analyzer_BE
 ```
 
 2. Create and activate virtual environment:
@@ -104,7 +104,13 @@ python manage.py runserver
 Access the API documentation at:
 
 ```
-http://localhost:8000/api/schema/swagger-ui/
+{base_url}/api/{version}/docs/schema/ui/
+```
+
+Download the Swagger schema at:
+
+```
+{base_url}/api/{version}/docs/schema/
 ```
 
 ## 🔒 Security Features
@@ -133,16 +139,10 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 🔗 Links
-
-- [Repository](https://github.com/yourusername/resume-analyzer)
-- [API Documentation](http://localhost:8000/api/schema/swagger-ui/)
-- [Issue Tracker](https://github.com/yourusername/resume-analyzer/issues)
-
 ## 📞 Support
 
 For support, please open an issue in the GitHub repository or contact the maintainers.
 
 ---
 
-Made with ❤️ by [Your Name]
+Made with ❤️ by Sasindu Dilshan
