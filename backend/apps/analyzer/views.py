@@ -136,7 +136,17 @@ class AnalyzeResumeView(APIView):
                 message="Analysis results processed successfully", 
                 data={
                     "analysis": str(analysis_uuid),
-                    "results": results["analyses"],
+                    "results": [
+                        {
+                            "score": analysis["score"],
+                            "strengths": analysis["strengths"],
+                            "improvements": analysis["improvements"],
+                            "resume_id": analysis["resume_id"],
+                            "original_filename": next((r.original_filename for r in resumes if r.id == analysis["resume_id"]), ""),
+                            "file_url": next((r.file for r in resumes if r.id == analysis["resume_id"]), "")
+                        }
+                        for analysis in results["analyses"]
+                    ],
                     "best_match": results["best_match"]
                 }, 
                 status_code=status.HTTP_201_CREATED
@@ -186,7 +196,7 @@ class GroupResultsByAnalysisView(APIView):
                 grouped_results.append({
                     'analysis_uuid': str(result['analysis']),
                     'resume_count': result['resume_count'],
-                    'avg_score': result['avg_score'],
+                    'avg_score': round(result['avg_score'], 2),
                     'date': result['date'],
                     'title': title
                 })
@@ -384,9 +394,17 @@ class DeleteSingleAnalysisResultView(APIView):
             resume_files = [resume_file_url]  # Prepare the list of URLs to delete
 
             with transaction.atomic():
+                # Check if there are other analysis results for this job description
+                other_results_exist = AnalysisResult.objects.filter(
+                    job_description=job_description
+                ).exclude(id=analysis_result_id).exists()
+
                 result.delete()
                 resume.delete()
-                job_description.delete()
+                
+                # Only delete job description if no other analysis results reference it
+                if not other_results_exist:
+                    job_description.delete()
 
             if resume_file_url and resume_files:
                 delete_multiple_files_by_urls(resume_files, folder_name=RESUME_FOLDER)

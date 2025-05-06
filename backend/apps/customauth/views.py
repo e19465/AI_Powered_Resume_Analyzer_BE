@@ -115,6 +115,9 @@ class CustomTokenRefreshView(TokenRefreshView):
         
         response = super().post(request, *args, **kwargs)
 
+        print("response: ", response.data)
+        print("request user: ", request.user)
+
         if response.status_code == 200:
             new_access_token = response.data.get('access')
             new_refresh_token = response.data.get('refresh')            
