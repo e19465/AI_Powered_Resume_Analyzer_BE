@@ -1,3 +1,4 @@
+import time
 import uuid
 from rest_framework.views import APIView
 from rest_framework import status
@@ -313,6 +314,7 @@ class DeleteAnalysisGroupView(APIView):
     @extend_schema(description=delete_analysis_group_documentation)
     def delete(self, request, analysis_uuid, *args, **kwargs):
         try:
+            # Validate the analysis UUID
             try:
                 analysis_uuid = uuid.UUID(analysis_uuid)
             except ValueError:
