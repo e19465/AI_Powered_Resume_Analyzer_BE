@@ -255,7 +255,7 @@ SIMPLE_JWT = {
 
      # JWT Cookie
     "AUTH_ACCESS_COOKIE_LIFETIME": timedelta(minutes=5).total_seconds(),
-    "AUTH_REFRESH_COOKIE_LIFETIME": timedelta(days=5).total_seconds(),
+    "AUTH_REFRESH_COOKIE_LIFETIME": timedelta(days=7).total_seconds(),
     "AUTH_ACCESS_COOKIE_NAME": "access",
     "AUTH_REFRESH_COOKIE_NAME": "refresh",
     "AUTH_COOKIE_SAMESITE": "None",
