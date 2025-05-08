@@ -10,12 +10,14 @@ from .serializers import NewsLetterSerializer
 from rest_framework.exceptions import ValidationError, NotFound, PermissionDenied
 from utils.custom_exceptions import BadRequest
 from .comments import (
-    NewsLetterSubscribeView_class_documentation,
-    NewsLetterSubscribeView_post_documentation,
     NewsLetterGetAllView_class_documentation,
     NewsLetterGetAllView_get_documentation,
     NewsLetterUnsubscribeView_class_documentation,
-    NewsLetterUnsubscribeView_delete_documentation
+    NewsLetterUnsubscribeView_delete_documentation,
+    NewsLetterSendSubscribeLinkView_class_documentation,
+    NewsLetterSendSubscribeLinkView_post_documentation,
+    NewsLetterSubscribeView_class_documentation,
+    NewsLetterSubscribeView_post_documentation
 )
 from django.conf import settings
 from rest_framework.permissions import AllowAny
@@ -30,13 +32,13 @@ User = get_user_model()
 
 
 """
-1. API to subscribe to the newsletter
+1. API to send the newsletter subscribe link to the user
 """
-@extend_schema(tags=["Newsletter"], description=NewsLetterSubscribeView_class_documentation)
-class NewsLetterSubscribeView(APIView):
+@extend_schema(tags=["Newsletter"], description=NewsLetterSendSubscribeLinkView_class_documentation)
+class NewsLetterSendSubscribeLinkView(APIView):
     permission_classes = [AllowAny]
 
-    @extend_schema(description=NewsLetterSubscribeView_post_documentation)
+    @extend_schema(description=NewsLetterSendSubscribeLinkView_post_documentation)
     def post(self, request, *args, **kwargs):
         
         try:
@@ -86,11 +88,62 @@ class NewsLetterSubscribeView(APIView):
             raise e
         except Exception as e:
             raise ValidationError(e)
+
+
+
+
+"""
+2. API to subscribe to the newsletter
+"""
+@extend_schema(tags=["Newsletter"], description=NewsLetterSubscribeView_class_documentation)
+class NewsLetterSubscribeView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(description=NewsLetterSubscribeView_post_documentation)
+    def post(self, request, *args, **kwargs):
+        try:
+            # get user email from request   
+            email = request.data.get("email")
+            token = request.data.get("token")
+
+            if not email or not token:
+                raise BadRequest("Email and token are required")
+            
+            try:
+                token = uuid.UUID(token)
+            except Exception as e:
+                raise BadRequest("Invalid token")
+            
+            found_for_email = NewsLetter.objects.filter(email=email).first()
+
+            if not found_for_email:
+                raise BadRequest("You are not subscribed to the newsletter")
+
+            if found_for_email.is_email_verified:
+                return ApiResponse.success(
+                    message="You are already subscribed to the newsletter",
+                    status_code=status.HTTP_200_OK
+                )
+            
+            if found_for_email.token == token:
+                found_for_email.is_email_verified = True
+                found_for_email.save()
+            else:
+                raise BadRequest("Invalid token")
+            
+            return ApiResponse.success(
+                message="Newsletter subscription completed!",
+                status_code=status.HTTP_200_OK
+            )
+        except BadRequest as e:
+            raise e
+        except Exception as e:
+            raise ValidationError(e)
       
     
 
 """
-2. API to get all newsletter subscriptions
+3. API to get all newsletter subscriptions
 """
 @extend_schema(tags=["Newsletter"], description=NewsLetterGetAllView_class_documentation)
 class NewsLetterGetAllView(APIView):
@@ -120,7 +173,7 @@ class NewsLetterGetAllView(APIView):
 
 
 """
-3. API to send the newsletter unsubscribe link to the user
+4. API to send the newsletter unsubscribe link to the user
 """
 @extend_schema(tags=["Newsletter"], description="")
 class NewsLetterSendUnsubscribeLinkView(APIView):
@@ -169,7 +222,7 @@ class NewsLetterSendUnsubscribeLinkView(APIView):
 
 
 """
-4. API to unsubscribe from the newsletter
+5. API to unsubscribe from the newsletter
 """
 @extend_schema(tags=["Newsletter"], description=NewsLetterUnsubscribeView_class_documentation)
 class NewsLetterUnsubscribeView(APIView):

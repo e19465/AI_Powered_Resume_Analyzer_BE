@@ -1,43 +1,99 @@
+NewsLetterSendSubscribeLinkView_class_documentation = """
+📬 Newsletter Subscription Link Sender View
+
+This API view handles requests to initiate newsletter subscriptions.
+
+🔐 It ensures that:
+- The provided email is valid.
+- A unique, secure token is generated and stored.
+- The user is either newly subscribed or their token is refreshed if unverified.
+- A confirmation link is sent to their email for verification.
+
+🔓 Accessible by unauthenticated users (`AllowAny`).
+
+Use this endpoint when a user submits their email to subscribe and must confirm via email.
+"""
+
+
+NewsLetterSendSubscribeLinkView_post_documentation = """
+📨 Send Newsletter Subscription Link
+
+Handles the subscription flow:
+
+- ✅ Validates the provided email.
+- 🆕 Generates a new UUID token.
+- 🔄 Checks if the email is already registered:
+    - If verified → returns success (already subscribed).
+    - If unverified → updates token.
+    - If new → creates a subscription record.
+- 📧 Sends an email with a secure subscription link.
+
+---
+**Request Body (JSON):**
+```json
+{
+    "email": "user@example.com"
+}
+```
+
+**Response:**
+- 200 OK: Email sent or already subscribed.
+- 400 Bad Request: Missing or invalid email.
+- 422 ValidationError: Any internal error.
+
+**Raises:**
+- `BadRequest`: If email is missing or invalid.
+- `ValidationError`: For other unexpected errors.
+"""
+
+
+
+
+
+
+
+
 NewsLetterSubscribeView_class_documentation = """
-📬 Newsletter Subscription API
+✅ Newsletter Subscription Confirmation View
 
-This API endpoint handles newsletter subscriptions by allowing users to register their email addresses.
+This view finalizes the subscription process for users who have received
+a subscription confirmation email.
 
----
-🎯 Purpose:
-- Enable users to subscribe to the newsletter
-- Handle duplicate subscriptions gracefully
-- Validate email input
+🔓 Publicly accessible — no authentication required.
 
----
-🔑 Key Features:
-- Email validation
-- Duplicate subscription checking
-- Success/error response handling
+🔍 Key Responsibilities:
+- Verifies the provided email and token.
+- Confirms whether the user is already subscribed.
+- Marks the user's newsletter subscription as verified if the token is valid.
+- Returns meaningful success or error responses accordingly.
 
----
-🔐 Authentication:
-- No authentication required (public endpoint)
-    """
+Ideal usage: When a user clicks the "Subscribe" link from their inbox to confirm their subscription.
+"""
 
 
 NewsLetterSubscribeView_post_documentation = """
-📩 Newsletter Subscription Endpoint
+📩 POST: Confirm Newsletter Subscription
 
-This endpoint allows users to subscribe to the newsletter by submitting their email address.
+Accepts email and token from the user to confirm their newsletter subscription.
 
----
-🔐 Authentication: Not required  
-📥 Method: POST  
-📤 Payload:
-    {
-        "email": "user@example.com"
-    }
-📋 Responses:
-    - ✅ 200 OK: Already subscribed or successfully subscribed
-    - ❌ 400 Bad Request: Missing or invalid email
-    - ⚠️ 500 Internal Server Error: Unexpected error during processing
+🔐 Validates:
+- Required `email` and `token` fields.
+- Token format (UUID).
+- Existence of the subscription record.
+- Token match with the stored record.
+
+✅ On Success:
+- Marks the `is_email_verified` flag as `True`.
+
+❌ On Failure:
+- Returns appropriate error messages (e.g., missing fields, invalid token).
+
+Returns:
+    200 OK: If the subscription is successfully verified.
+    400 Bad Request: If validation fails or token/email mismatch occurs.
 """
+
+
 
 
 
@@ -79,6 +135,9 @@ serializes them, and returns them in the response.
   - 403: If the user is not an admin
   - 500: If an unexpected exception occurs
 """
+
+
+
 
 
 
