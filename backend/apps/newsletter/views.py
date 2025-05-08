@@ -65,9 +65,6 @@ class NewsLetterSubscribeView(APIView):
                 else:
                     existing_news_letter.token = news_letter_token
                     existing_news_letter.save()
-
-                existing_news_letter.token = news_letter_token
-                existing_news_letter.save()
             else:
                 NewsLetter.objects.create(email=email, token=news_letter_token)
 
