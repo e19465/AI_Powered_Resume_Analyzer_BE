@@ -62,7 +62,7 @@ INSTALLED_APPS = [
     'rest_framework', # Django REST framework
     'corsheaders', # CORS headers for cross-origin requests
     'rest_framework_simplejwt', # JWT authentication
-    'rest_framework_simplejwt.token_blacklist', # Token blacklist for JWT
+    # 'rest_framework_simplejwt.token_blacklist', # Token blacklist for JWT
     'djoser', # Django REST framework user authentication
     'drf_spectacular', # API documentation
     'social_django', # Social authentication
@@ -247,15 +247,15 @@ SECURE_HSTS_PRELOAD = True
 
 # JWT settings
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=5),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=5),
-    "ROTATE_REFRESH_TOKENS": True,
-    "BLACKLIST_AFTER_ROTATION": True,
-    "UPDATE_LAST_LOGIN": False,
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=10),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": False,
+    "BLACKLIST_AFTER_ROTATION": False,
+    "UPDATE_LAST_LOGIN": True,
 
      # JWT Cookie
     "AUTH_ACCESS_COOKIE_LIFETIME": timedelta(minutes=5).total_seconds(),
-    "AUTH_REFRESH_COOKIE_LIFETIME": timedelta(days=5).total_seconds(),
+    "AUTH_REFRESH_COOKIE_LIFETIME": timedelta(days=7).total_seconds(),
     "AUTH_ACCESS_COOKIE_NAME": "access",
     "AUTH_REFRESH_COOKIE_NAME": "refresh",
     "AUTH_COOKIE_SAMESITE": "None",

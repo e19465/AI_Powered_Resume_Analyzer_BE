@@ -1,3 +1,4 @@
+import jwt
 from rest_framework_simplejwt.views import (
     TokenObtainPairView, 
     TokenRefreshView, 
@@ -6,7 +7,9 @@ from rest_framework_simplejwt.views import (
 from .helpers import (
     set_cookie_to_reponse, 
     get_cookie_from_request, 
-    clear_cookie_response
+    clear_cookie_response,
+    get_user_from_access_token,
+    obtain_new_tokens
 )
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -25,9 +28,10 @@ from .comments import (
     social_auth_documentation,
     social_auth_post_method_documentation,
 )
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, AuthenticationFailed
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import get_user_model
+from django.conf import settings
 
 User = get_user_model()
 ##############################################################################################
@@ -51,11 +55,12 @@ class CustomProviderAuthView(ProviderAuthView):
                     user = User.objects.get(email=user_email)
 
                     # Create a new refresh token for the user
-                    refresh = RefreshToken.for_user(user)
-                    refresh['is_admin'] = user.is_admin()
-                    refresh['email'] = user.email
-                    access_token = str(refresh.access_token)
-                    refresh_token = str(refresh)
+                    tokens = obtain_new_tokens(user)
+                    access_token = tokens.get('access')
+                    refresh_token = tokens.get('refresh')
+
+                    if not access_token or not refresh_token:
+                        raise AuthenticationFailed('Failed to obtain new tokens.')
 
                     response.data.pop('user', None)  # Remove the user field from the response data
                     response.data.pop('access', None)  # Remove the access field from the response data
@@ -70,7 +75,9 @@ class CustomProviderAuthView(ProviderAuthView):
                     # Set the tokens in cookies
                     set_cookie_to_reponse(response, 'access', access_token)
                     set_cookie_to_reponse(response, 'refresh', refresh_token)
-
+                
+                except AuthenticationFailed as e:
+                    raise e
                 except User.DoesNotExist:
                     raise NotFound('Authenticated user not found.')
         return response
@@ -113,13 +120,40 @@ class CustomTokenRefreshView(TokenRefreshView):
             mutable_data['refresh'] = refresh_token
             request._full_data = mutable_data
         
+        # Get the response from the parent class
         response = super().post(request, *args, **kwargs)
 
         if response.status_code == 200:
-            new_access_token = response.data.get('access')
-            new_refresh_token = response.data.get('refresh')            
-            set_cookie_to_reponse(response, 'access', new_access_token) # set the access cookie in the response            
-            set_cookie_to_reponse(response, 'refresh', new_refresh_token) # set the refresh cookie in the response
+            obtained_access_token = response.data.get('access') 
+            decoded_access_token = jwt.decode(obtained_access_token, settings.SECRET_KEY, algorithms=['HS256'])
+            user_id = decoded_access_token.get('user_id')
+            if user_id:
+                try:
+                    user = User.objects.get(id=user_id)
+
+                    # Create a new access and refresh token for the user
+                    tokens = obtain_new_tokens(user)
+                    new_access_token = tokens.get('access')
+                    new_refresh_token = tokens.get('refresh')
+
+                    if not new_access_token or not new_refresh_token:
+                        raise AuthenticationFailed('Failed to obtain new tokens.')
+
+                    response.data.pop('access', None)  # Remove the access field from the response data
+                    response.data.pop('refresh', None)  # Remove the refresh field from the response data
+
+                    response.data['access'] = new_access_token
+                    response.data['refresh'] = new_refresh_token
+
+                    set_cookie_to_reponse(response, 'access', new_access_token) # set the access cookie in the response            
+                    set_cookie_to_reponse(response, 'refresh', new_refresh_token) # set the refresh cookie in the response
+
+                except AuthenticationFailed as e:
+                    raise e
+                except User.DoesNotExist:
+                    raise AuthenticationFailed('Invalid access token.')
+            else:
+                raise AuthenticationFailed('Invalid access token.')
         
         # return response
         return response
