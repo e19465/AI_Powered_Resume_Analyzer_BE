@@ -1,4 +1,5 @@
 import uuid
+from pydantic import validate_email
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema
 from django.contrib.auth import get_user_model
@@ -18,10 +19,10 @@ from .comments import (
 )
 from django.conf import settings
 from rest_framework.permissions import AllowAny
-from django.core.mail import send_mail
-from django.template.loader import render_to_string
-from django.utils.html import strip_tags
 from datetime import datetime
+from urllib.parse import urlencode
+from utils.shared import send_email
+from utils.constants import NEWSLETTER_SUBSCRIBE_TEMPLATE, NEWSLETTER_UNSUBSCRIBE_TEMPLATE  
 
 User = get_user_model()
 ##############################################################################################
@@ -44,19 +45,44 @@ class NewsLetterSubscribeView(APIView):
             if not email:
                 raise BadRequest("Email is required")
             
-            # check if user is already subscribed to the newsletter
-            # if true return success message
-            if NewsLetter.objects.filter(email=email).exists():
-                return ApiResponse.success(
-                    message="You are already subscribed to the newsletter",
-                    status_code=status.HTTP_200_OK
-                )
+            # check for valid email
+            if not validate_email(email):
+                raise BadRequest("Invalid email")
             
-            # create news letter subscription
-            NewsLetter.objects.create(email=email)
+            news_letter_token = uuid.uuid4()
+            
+            # reset link
+            subscribe_url = settings.EMAIL_DOMAIN + f"/newsletter/subscribe/{news_letter_token}?{urlencode({'email': email})}"
+
+            # existing news letter
+            existing_news_letter = NewsLetter.objects.filter(email=email).first()
+            if existing_news_letter:
+                if existing_news_letter.is_email_verified:
+                    return ApiResponse.success(
+                        message="You are already subscribed to the newsletter",
+                        status_code=status.HTTP_200_OK
+                    )
+                else:
+                    existing_news_letter.token = news_letter_token
+                    existing_news_letter.save()
+
+                existing_news_letter.token = news_letter_token
+                existing_news_letter.save()
+            else:
+                NewsLetter.objects.create(email=email, token=news_letter_token)
+
+            # send email to user with the link to subscribe
+            # Use the custom HTML template
+            context = {
+                "subscribe_url": subscribe_url,
+                "year": datetime.now().year
+            }
+            subject = "Subscribe to Our Newsletter"
+
+            send_email(subject, context, NEWSLETTER_SUBSCRIBE_TEMPLATE, [email])
             
             return ApiResponse.success(
-                message="Newsletter subscribed successfully",
+                message="Newsletter subscription email sent successfully",
                 status_code=status.HTTP_200_OK
             )
         except BadRequest as e:
@@ -111,16 +137,15 @@ class NewsLetterSendUnsubscribeLinkView(APIView):
             if not email:
                 raise BadRequest("Email is required")
             
+            # check for valid email
+            if not validate_email(email):
+                raise BadRequest("Invalid email")
+            
             # get news letter
             news_letter = NewsLetter.objects.get(email=email)
             
             # reset link
-            # user_email = news_letter.email
-            # TODO: change to user email in production
-            user_email = "mydemoproject10@gmail.com"
             unsubscribe_url = settings.EMAIL_DOMAIN + f"/newsletter/unsubscribe/{news_letter.token}"
-
-
             
             # send email to user with the link to unsubscribe
             # Use the custom HTML template
@@ -129,18 +154,8 @@ class NewsLetterSendUnsubscribeLinkView(APIView):
                 "year": datetime.now().year
             }
             subject = "Unsubscribe from Our Newsletter"
-            html_message = render_to_string("emails/unsubscribe_newsletter.html", context)
-            plain_message = strip_tags(html_message)
-            from_email = settings.DEFAULT_FROM_EMAIL
-            recipient_list = [user_email]
 
-            send_mail(
-                subject=subject,
-                message=plain_message,
-                from_email=from_email,
-                recipient_list=recipient_list,
-                html_message=html_message
-            )
+            send_email(subject, context, NEWSLETTER_UNSUBSCRIBE_TEMPLATE, [email])
 
             return ApiResponse.success(
                 message="Newsletter unsubscribe link sent successfully",
@@ -190,8 +205,6 @@ class NewsLetterUnsubscribeView(APIView):
 
         except BadRequest as e:
             raise e
-        except User.DoesNotExist:
-            raise NotFound("Subscriber not found")
         except NewsLetter.DoesNotExist:
             raise NotFound("Newsletter subscription not found")
         except PermissionDenied as e:
