@@ -215,7 +215,6 @@ class NewsLetterSendUnsubscribeLinkView(APIView):
 
             return ApiResponse.success(
                 message="Newsletter unsubscribe link sent successfully",
-                data={"url": unsubscribe_url},
                 status_code=status.HTTP_200_OK
             )
         except NewsLetter.DoesNotExist:
@@ -238,7 +237,7 @@ class NewsLetterUnsubscribeView(APIView):
     def delete(self, request, *args, **kwargs):
         try:
             # get user email from request
-            token = request.data.get("token")
+            token = kwargs.get("token")
             if not token:
                 raise BadRequest("Token is required")
             
