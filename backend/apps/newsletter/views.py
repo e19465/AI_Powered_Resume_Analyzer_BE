@@ -1,12 +1,14 @@
 import uuid
-from pydantic import validate_email
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema
 from django.contrib.auth import get_user_model
 from utils.api_response import ApiResponse
 from rest_framework import status
 from .models import NewsLetter
-from .serializers import NewsLetterSerializer
+from .serializers import (
+    NewsLetterSerializer,
+    ValidateEmailSerializer
+)
 from rest_framework.exceptions import ValidationError, NotFound, PermissionDenied
 from utils.custom_exceptions import BadRequest
 from .comments import (
@@ -48,7 +50,8 @@ class NewsLetterSendSubscribeLinkView(APIView):
                 raise BadRequest("Email is required")
             
             # check for valid email
-            if not validate_email(email):
+            serializer = ValidateEmailSerializer(data={"email": email})
+            if not serializer.is_valid():
                 raise BadRequest("Invalid email")
             
             news_letter_token = uuid.uuid4()
@@ -85,8 +88,10 @@ class NewsLetterSendSubscribeLinkView(APIView):
                 status_code=status.HTTP_200_OK
             )
         except BadRequest as e:
+            print("Error in BadRequest", e)
             raise e
         except Exception as e:
+            print("Error in sending newsletter subscription email", e)
             raise ValidationError(e)
 
 
@@ -188,7 +193,8 @@ class NewsLetterSendUnsubscribeLinkView(APIView):
                 raise BadRequest("Email is required")
             
             # check for valid email
-            if not validate_email(email):
+            serializer = ValidateEmailSerializer(data={"email": email})
+            if not serializer.is_valid():
                 raise BadRequest("Invalid email")
             
             # get news letter

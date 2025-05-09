@@ -10,3 +10,7 @@ class NewsLetterSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         data["email"] = instance.email
         return data
+
+
+class ValidateEmailSerializer(serializers.Serializer):
+    email = serializers.EmailField()
