@@ -90,7 +90,7 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'customauth.authentication.CustomJWTAuthentication',
-        'rest_framework_simplejwt.authentication.JWTAuthentication', # Keep this for Swagger UI authorization
+        # 'rest_framework_simplejwt.authentication.JWTAuthentication', # Keep this for Swagger UI authorization
     ),
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'EXCEPTION_HANDLER': 'utils.exceptions.custom_exception_handler',
@@ -102,6 +102,7 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': 'API for Resume Analyzer',
     'VERSION': API_VERSION,
     'SERVE_INCLUDE_SCHEMA': False,
+    'COMPONENT_SPLIT_REQUEST': True
 }
 
 # Djoser settings

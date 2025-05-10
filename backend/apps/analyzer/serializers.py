@@ -31,3 +31,27 @@ class AnalysisResultSerializer(serializers.ModelSerializer):
             'analysis'
         ]
         read_only_fields = ['id', 'analysis_date', 'analysis']
+
+
+class AnalyzeResumeRequestSerializer(serializers.Serializer):
+    job_description = serializers.CharField(
+        required=True,
+        allow_blank=False,
+        help_text="The job description text to analyze against"
+    )
+    title = serializers.CharField(
+        required=True,
+        allow_blank=False,
+        help_text="A title for this analysis"
+    )
+    resumes = serializers.ListField(
+        child=serializers.FileField(
+            allow_empty_file=False,
+            use_url=False,
+            help_text="PDF or DOCX resume files"
+        ),
+        required=True,
+        min_length=1,
+        max_length=10,
+        help_text="1-10 resume files to analyze"
+    )

@@ -1,12 +1,24 @@
-import time
 import uuid
 from rest_framework.views import APIView
 from rest_framework import status
-from rest_framework.exceptions import ValidationError, NotFound, PermissionDenied
-from drf_spectacular.utils import extend_schema
-from .models import JobDescription, Resume, AnalysisResult, AnalysisTitles
-from utils.cloudinary import upload_file, delete_multiple_files_by_urls
+from rest_framework.parsers import MultiPartParser
 from utils.deepseek import ResumeAnalyzer
+from django.db.models import Count, Avg, Max
+from rest_framework.exceptions import (
+    ValidationError, 
+    NotFound, 
+    PermissionDenied
+)
+from .models import (
+    JobDescription, 
+    Resume, 
+    AnalysisResult, 
+    AnalysisTitles
+)
+from utils.cloudinary import (
+    upload_file, 
+    delete_multiple_files_by_urls
+)
 from .comments import (
     GroupResultsByAnalysisView_documentation, 
     analizer_documentation, 
@@ -21,11 +33,17 @@ from .comments import (
     GetAnalysisByAnalysisUUIDView_documentation,
     get_analysis_by_analysis_uuid_documentation,
 )
-from django.db.models import Count, Avg, Max
-from .serializers import JobDescriptionSerializer, ResumeSerializer, AnalysisResultSerializer
+from .serializers import (
+    JobDescriptionSerializer, 
+    ResumeSerializer, 
+    AnalysisResultSerializer,
+    AnalyzeResumeRequestSerializer
+)
 from django.db import transaction
 from utils.api_response import ApiResponse
 from utils.custom_exceptions import BadRequest
+from utils.api_response_serializer import ApiResponseSerializer
+from drf_spectacular.utils import extend_schema
 from utils.constants import RESUME_FOLDER
 ##############################################################################################
 
@@ -34,8 +52,15 @@ from utils.constants import RESUME_FOLDER
 """
 1. API to analyze resumes against a job description
 """
-@extend_schema(tags=["Analyzer"], description=GroupResultsByAnalysisView_documentation)
+@extend_schema(
+    tags=["Analyzer"],
+    description=GroupResultsByAnalysisView_documentation,
+    request=AnalyzeResumeRequestSerializer,
+    responses=ApiResponseSerializer,
+)
 class AnalyzeResumeView(APIView):
+    parser_classes = [MultiPartParser]
+
     @extend_schema(description=analizer_documentation)
     def post(self, request, *args, **kwargs):
         try:
@@ -43,18 +68,6 @@ class AnalyzeResumeView(APIView):
             job_description_text = request.POST.get("job_description")
             resume_files = request.FILES.getlist("resumes") or []
             title = request.POST.get("title")
-
-            if not job_description_text:
-                raise BadRequest("Job description is required")
-
-            if not resume_files:
-                raise BadRequest("At least one resume is required")
-            
-            if not title:
-                raise BadRequest("Title is required")
-            
-            if len(resume_files) > 10:
-                raise BadRequest("You can only upload up to 10 resumes at a time")
 
             # Save job description to the database
             job_desc = JobDescription.objects.create(
@@ -131,24 +144,26 @@ class AnalyzeResumeView(APIView):
                 analysis=analysis_uuid
             )
 
+            response = {
+                "analysis": str(analysis_uuid),
+                "results": [
+                    {
+                        "score": analysis["score"],
+                        "strengths": analysis["strengths"],
+                        "improvements": analysis["improvements"],
+                        "resume_id": analysis["resume_id"],
+                        "original_filename": next((r.original_filename for r in resumes if r.id == analysis["resume_id"]), ""),
+                        "file_url": next((r.file for r in resumes if r.id == analysis["resume_id"]), "")
+                    }
+                    for analysis in results["analyses"]
+                ],
+                "best_match": results["best_match"]
+            }
+
             # Return the response with results and analysis
             return ApiResponse.success(
                 message="Analysis results processed successfully", 
-                data={
-                    "analysis": str(analysis_uuid),
-                    "results": [
-                        {
-                            "score": analysis["score"],
-                            "strengths": analysis["strengths"],
-                            "improvements": analysis["improvements"],
-                            "resume_id": analysis["resume_id"],
-                            "original_filename": next((r.original_filename for r in resumes if r.id == analysis["resume_id"]), ""),
-                            "file_url": next((r.file for r in resumes if r.id == analysis["resume_id"]), "")
-                        }
-                        for analysis in results["analyses"]
-                    ],
-                    "best_match": results["best_match"]
-                }, 
+                data=response, 
                 status_code=status.HTTP_201_CREATED
             )
         
@@ -165,7 +180,11 @@ class AnalyzeResumeView(APIView):
 """
 2. API to group analysis results by analysis UUID
 """
-@extend_schema(tags=["Analyzer"], description=GroupResultsByAnalysisView_documentation)
+@extend_schema(
+    tags=["Analyzer"], 
+    description=GroupResultsByAnalysisView_documentation,
+    responses=ApiResponseSerializer,
+)
 class GroupResultsByAnalysisView(APIView):
 
     @extend_schema(description=group_results_by_analysis_documentation)
@@ -216,7 +235,11 @@ class GroupResultsByAnalysisView(APIView):
 """
 3. API to get analysis by analysis UUID
 """
-@extend_schema(tags=["Analyzer"], description=GetAnalysisByAnalysisUUIDView_documentation)
+@extend_schema(
+    tags=["Analyzer"], 
+    description=GetAnalysisByAnalysisUUIDView_documentation,
+    responses=ApiResponseSerializer,
+)
 class GetAnalysisByAnalysisUUIDView(APIView):
 
     @extend_schema(description=get_analysis_by_analysis_uuid_documentation)
@@ -271,7 +294,11 @@ class GetAnalysisByAnalysisUUIDView(APIView):
 """
 4. API to delete all analysis results for the current user
 """
-@extend_schema(tags=["Analyzer"], description=DeleteAllAnalysisResultsView_documentation)
+@extend_schema(
+    tags=["Analyzer"], 
+    description=DeleteAllAnalysisResultsView_documentation,
+    responses=ApiResponseSerializer,
+)
 class DeleteAllAnalysisResultsView(APIView):
 
     @extend_schema(description=delete_all_analysis_results_documentation)
@@ -318,7 +345,11 @@ class DeleteAllAnalysisResultsView(APIView):
 """
 5. API to delete a single analysis group by analysis UUID
 """
-@extend_schema(tags=["Analyzer"], description=DeleteAnalysisGroupView_documentation)
+@extend_schema(
+    tags=["Analyzer"], 
+    description=DeleteAnalysisGroupView_documentation,
+    responses=ApiResponseSerializer,
+)
 class DeleteAnalysisGroupView(APIView):
 
     @extend_schema(description=delete_analysis_group_documentation)
@@ -373,7 +404,11 @@ class DeleteAnalysisGroupView(APIView):
 """
 6. API to delete a single analysis result by its ID
 """
-@extend_schema(tags=["Analyzer"], description=DeleteSingleAnalysisResultView_documentation)
+@extend_schema(
+    tags=["Analyzer"], 
+    description=DeleteSingleAnalysisResultView_documentation,
+    responses=ApiResponseSerializer,
+)
 class DeleteSingleAnalysisResultView(APIView):
 
     @extend_schema(description=delete_single_analysis_result_documentation)

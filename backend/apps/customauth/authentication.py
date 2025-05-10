@@ -1,4 +1,5 @@
 from rest_framework_simplejwt.authentication import JWTAuthentication
+from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from django.conf import settings
 ##############################################################################################
 
@@ -47,3 +48,16 @@ class CustomJWTAuthentication(JWTAuthentication):
         except Exception:
             # If any error occurs (invalid token, etc.), fail silently and return None
             return None
+        
+
+
+class CustomJWTAuthenticationScheme(OpenApiAuthenticationExtension):
+    target_class = 'customauth.authentication.CustomJWTAuthentication'  # dotted import path
+    name = 'CustomJWTAuth'
+
+    def get_security_definition(self, auto_schema):
+        return {
+            'type': 'http',
+            'scheme': 'bearer',
+            'bearerFormat': 'JWT'
+        }
