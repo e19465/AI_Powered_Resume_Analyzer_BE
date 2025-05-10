@@ -142,6 +142,19 @@ serializes them, and returns them in the response.
 
 
 
+NewsLetterSendUnsubscribeLinkView_class_documentation = """"
+"""
+
+
+NewsLetterSendUnsubscribeLinkView_post_documentation = """
+"""
+
+
+
+
+
+
+
 
 NewsLetterUnsubscribeView_class_documentation = """
 ❌ Newsletter Unsubscribe View

@@ -19,31 +19,28 @@ from utils.cloudinary import (
     upload_file, 
     delete_multiple_files_by_urls
 )
-from .comments import (
-    GroupResultsByAnalysisView_documentation, 
-    analizer_documentation, 
-    group_results_by_analysis_documentation, 
-    GroupResultsByAnalysisView_documentation,
-    DeleteAllAnalysisResultsView_documentation,
-    delete_all_analysis_results_documentation,
-    DeleteAnalysisGroupView_documentation,
-    delete_analysis_group_documentation,
-    DeleteSingleAnalysisResultView_documentation,
-    delete_single_analysis_result_documentation,
-    GetAnalysisByAnalysisUUIDView_documentation,
-    get_analysis_by_analysis_uuid_documentation,
+from .schemas import (
+    analyzer_class,
+    analyzer_post,
+    group_results_by_analysis_class,
+    group_results_by_analysis_get,
+    get_analysis_by_analysis_uuid_class,
+    get_analysis_by_analysis_uuid_get,
+    delete_all_analysis_results_class,
+    delete_all_analysis_results_delete,
+    delete_analysis_group_class,
+    delete_analysis_group_delete,
+    delete_single_analysis_result_class,
+    delete_single_analysis_result_delete,
 )
 from .serializers import (
     JobDescriptionSerializer, 
     ResumeSerializer, 
     AnalysisResultSerializer,
-    AnalyzeResumeRequestSerializer
 )
 from django.db import transaction
 from utils.api_response import ApiResponse
 from utils.custom_exceptions import BadRequest
-from utils.api_response_serializer import ApiResponseSerializer
-from drf_spectacular.utils import extend_schema
 from utils.constants import RESUME_FOLDER
 ##############################################################################################
 
@@ -52,16 +49,11 @@ from utils.constants import RESUME_FOLDER
 """
 1. API to analyze resumes against a job description
 """
-@extend_schema(
-    tags=["Analyzer"],
-    description=GroupResultsByAnalysisView_documentation,
-    request=AnalyzeResumeRequestSerializer,
-    responses=ApiResponseSerializer,
-)
+@analyzer_class
 class AnalyzeResumeView(APIView):
     parser_classes = [MultiPartParser]
 
-    @extend_schema(description=analizer_documentation)
+    @analyzer_post
     def post(self, request, *args, **kwargs):
         try:
             # Retrieve job description and resumes from request
@@ -180,14 +172,10 @@ class AnalyzeResumeView(APIView):
 """
 2. API to group analysis results by analysis UUID
 """
-@extend_schema(
-    tags=["Analyzer"], 
-    description=GroupResultsByAnalysisView_documentation,
-    responses=ApiResponseSerializer,
-)
+@group_results_by_analysis_class
 class GroupResultsByAnalysisView(APIView):
 
-    @extend_schema(description=group_results_by_analysis_documentation)
+    @group_results_by_analysis_get
     def get(self, request, *args, **kwargs):
         try:
             user = request.user
@@ -235,14 +223,10 @@ class GroupResultsByAnalysisView(APIView):
 """
 3. API to get analysis by analysis UUID
 """
-@extend_schema(
-    tags=["Analyzer"], 
-    description=GetAnalysisByAnalysisUUIDView_documentation,
-    responses=ApiResponseSerializer,
-)
+@get_analysis_by_analysis_uuid_class
 class GetAnalysisByAnalysisUUIDView(APIView):
 
-    @extend_schema(description=get_analysis_by_analysis_uuid_documentation)
+    @get_analysis_by_analysis_uuid_get
     def get(self, request,analysis_uuid, *args, **kwargs):
         try:
             user = request.user
@@ -294,14 +278,10 @@ class GetAnalysisByAnalysisUUIDView(APIView):
 """
 4. API to delete all analysis results for the current user
 """
-@extend_schema(
-    tags=["Analyzer"], 
-    description=DeleteAllAnalysisResultsView_documentation,
-    responses=ApiResponseSerializer,
-)
+@delete_all_analysis_results_class
 class DeleteAllAnalysisResultsView(APIView):
 
-    @extend_schema(description=delete_all_analysis_results_documentation)
+    @delete_all_analysis_results_delete
     def delete(self, request, *args, **kwargs):
         try:
             user = request.user
@@ -345,14 +325,10 @@ class DeleteAllAnalysisResultsView(APIView):
 """
 5. API to delete a single analysis group by analysis UUID
 """
-@extend_schema(
-    tags=["Analyzer"], 
-    description=DeleteAnalysisGroupView_documentation,
-    responses=ApiResponseSerializer,
-)
+@delete_analysis_group_class
 class DeleteAnalysisGroupView(APIView):
 
-    @extend_schema(description=delete_analysis_group_documentation)
+    @delete_analysis_group_delete
     def delete(self, request, analysis_uuid, *args, **kwargs):
         try:
             # Validate the analysis UUID
@@ -404,14 +380,10 @@ class DeleteAnalysisGroupView(APIView):
 """
 6. API to delete a single analysis result by its ID
 """
-@extend_schema(
-    tags=["Analyzer"], 
-    description=DeleteSingleAnalysisResultView_documentation,
-    responses=ApiResponseSerializer,
-)
+@delete_single_analysis_result_class
 class DeleteSingleAnalysisResultView(APIView):
 
-    @extend_schema(description=delete_single_analysis_result_documentation)
+    @delete_single_analysis_result_delete
     def delete(self, request, analysis_result_id, *args, **kwargs):
         try:
             result = AnalysisResult.objects.get(id=analysis_result_id)

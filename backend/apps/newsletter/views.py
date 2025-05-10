@@ -1,32 +1,40 @@
 import uuid
 from rest_framework.views import APIView
-from drf_spectacular.utils import extend_schema
 from django.contrib.auth import get_user_model
 from utils.api_response import ApiResponse
 from rest_framework import status
 from .models import NewsLetter
+from utils.custom_exceptions import BadRequest
 from .serializers import (
     NewsLetterSerializer,
     ValidateEmailSerializer
 )
-from rest_framework.exceptions import ValidationError, NotFound, PermissionDenied
-from utils.custom_exceptions import BadRequest
-from .comments import (
-    NewsLetterGetAllView_class_documentation,
-    NewsLetterGetAllView_get_documentation,
-    NewsLetterUnsubscribeView_class_documentation,
-    NewsLetterUnsubscribeView_delete_documentation,
-    NewsLetterSendSubscribeLinkView_class_documentation,
-    NewsLetterSendSubscribeLinkView_post_documentation,
-    NewsLetterSubscribeView_class_documentation,
-    NewsLetterSubscribeView_post_documentation
+from rest_framework.exceptions import (
+    ValidationError, 
+    NotFound, 
+    PermissionDenied
+)
+from .schemas import (
+    news_letter_unsubscribe_class,
+    news_letter_unsubscribe_delete,
+    news_letter_send_subscribe_link_class,
+    news_letter_send_subscribe_link_post,
+    news_letter_subscribe_class,
+    news_letter_subscribe_post,
+    news_letter_get_all_class,
+    news_letter_get_all_get,
+    news_letter_send_unsubscribe_link_class,
+    news_letter_send_unsubscribe_link_post
 )
 from django.conf import settings
 from rest_framework.permissions import AllowAny
 from datetime import datetime
 from urllib.parse import urlencode
 from utils.shared import send_email
-from utils.constants import NEWSLETTER_SUBSCRIBE_TEMPLATE, NEWSLETTER_UNSUBSCRIBE_TEMPLATE  
+from utils.constants import (
+    NEWSLETTER_SUBSCRIBE_TEMPLATE, 
+    NEWSLETTER_UNSUBSCRIBE_TEMPLATE  
+)
 
 User = get_user_model()
 ##############################################################################################
@@ -36,11 +44,11 @@ User = get_user_model()
 """
 1. API to send the newsletter subscribe link to the user
 """
-@extend_schema(tags=["Newsletter"], description=NewsLetterSendSubscribeLinkView_class_documentation)
+@news_letter_send_subscribe_link_class
 class NewsLetterSendSubscribeLinkView(APIView):
     permission_classes = [AllowAny]
 
-    @extend_schema(description=NewsLetterSendSubscribeLinkView_post_documentation)
+    @news_letter_send_subscribe_link_post
     def post(self, request, *args, **kwargs):
         
         try:
@@ -100,11 +108,11 @@ class NewsLetterSendSubscribeLinkView(APIView):
 """
 2. API to subscribe to the newsletter
 """
-@extend_schema(tags=["Newsletter"], description=NewsLetterSubscribeView_class_documentation)
+@news_letter_subscribe_class
 class NewsLetterSubscribeView(APIView):
     permission_classes = [AllowAny]
 
-    @extend_schema(description=NewsLetterSubscribeView_post_documentation)
+    @news_letter_subscribe_post
     def post(self, request, *args, **kwargs):
         try:
             # get user email from request   
@@ -150,9 +158,10 @@ class NewsLetterSubscribeView(APIView):
 """
 3. API to get all newsletter subscriptions
 """
-@extend_schema(tags=["Newsletter"], description=NewsLetterGetAllView_class_documentation)
+@news_letter_get_all_class
 class NewsLetterGetAllView(APIView):
-    @extend_schema(description=NewsLetterGetAllView_get_documentation)
+
+    @news_letter_get_all_get
     def get(self, request, *args, **kwargs):
         try:
             # get user
@@ -180,11 +189,11 @@ class NewsLetterGetAllView(APIView):
 """
 4. API to send the newsletter unsubscribe link to the user
 """
-@extend_schema(tags=["Newsletter"], description="")
+@news_letter_send_unsubscribe_link_class
 class NewsLetterSendUnsubscribeLinkView(APIView):
     permission_classes = [AllowAny]
 
-    @extend_schema(description="")
+    @news_letter_send_unsubscribe_link_post
     def post(self, request, *args, **kwargs):
         try:
             # get user email from request
@@ -229,11 +238,11 @@ class NewsLetterSendUnsubscribeLinkView(APIView):
 """
 5. API to unsubscribe from the newsletter
 """
-@extend_schema(tags=["Newsletter"], description=NewsLetterUnsubscribeView_class_documentation)
+@news_letter_unsubscribe_class
 class NewsLetterUnsubscribeView(APIView):
     permission_classes = [AllowAny]
 
-    @extend_schema(description=NewsLetterUnsubscribeView_delete_documentation)
+    @news_letter_unsubscribe_delete
     def delete(self, request, *args, **kwargs):
         try:
             # get user email from request

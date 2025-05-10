@@ -1,6 +1,5 @@
 from rest_framework.views import APIView
 from rest_framework import status
-from drf_spectacular.utils import extend_schema
 from utils.api_response import ApiResponse
 from utils.custom_exceptions import BadRequest
 from rest_framework.exceptions import ValidationError
@@ -9,19 +8,19 @@ from rest_framework.permissions import AllowAny
 from datetime import datetime
 from utils.shared import send_email
 from utils.constants import CONTACT_ME_TEMPLATE
-from .comments import (
-    SendContactEmailView_class_documentation,
-    SendContactEmailView_post_documentation
+from .schemas import (
+    send_contact_email_class,
+    send_contact_email_post
 )
 ##############################################################################################
 
 
 
-@extend_schema(tags=["Shared"], description=SendContactEmailView_class_documentation)
+@send_contact_email_class
 class SendContactEmailView(APIView):
     permission_classes = [AllowAny]
     
-    @extend_schema(description=SendContactEmailView_post_documentation)
+    @send_contact_email_post
     def post(self, request, *args, **kwargs):
         
         try:

@@ -1,5 +1,7 @@
+import uuid
 from rest_framework import serializers
 from .models import NewsLetter
+from utils.custom_exceptions import BadRequest
 
 class NewsLetterSerializer(serializers.ModelSerializer):
     class Meta:
@@ -14,3 +16,16 @@ class NewsLetterSerializer(serializers.ModelSerializer):
 
 class ValidateEmailSerializer(serializers.Serializer):
     email = serializers.EmailField()
+
+
+class NewsLetterSendSubscribeLinkSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+class NewsLetterSubscribeViewSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=True)
+    token = serializers.CharField(required=True)
+
+class NewsLetterSendUnsubscribeLinkSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=True)
+
+

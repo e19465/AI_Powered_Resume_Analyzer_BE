@@ -1,4 +1,4 @@
-GroupResultsByAnalysisView_documentation = """
+AnalyzeResumeView_documentation = """
 🔍 Resume Analysis API Endpoint
 ==============================
 

@@ -8,28 +8,29 @@ from .helpers import (
     set_cookie_to_reponse, 
     get_cookie_from_request, 
     clear_cookie_response,
-    get_user_from_access_token,
     obtain_new_tokens
 )
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from drf_spectacular.utils import extend_schema
 from .serializers import CustomTokenObtainPairSerializer
 from djoser.social.views import ProviderAuthView
-from .comments import (
-    token_obtain_class_documentation,
-    token_obtain_pair_post_documentation,
-    token_refresh_class_documentation,
-    token_refresh_post_documentation,
-    token_verify_class_documentation,
-    token_verify_post_documentation,
-    logout_documentation,
-    social_auth_documentation,
-    social_auth_post_method_documentation,
+from .schemas import (
+    logout_class,
+    logout_post,
+    custom_provider_auth_class,
+    custom_provider_auth_post,
+    custom_token_obtain_pair_class,
+    custom_token_obtain_pair_post,
+    custom_token_refresh_class,
+    custom_token_refresh_post,
+    custom_token_verify_class,
+    custom_token_verify_post,
 )
-from rest_framework.exceptions import NotFound, AuthenticationFailed
-from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework.exceptions import (
+    NotFound, 
+    AuthenticationFailed
+)
 from django.contrib.auth import get_user_model
 from django.conf import settings
 
@@ -41,10 +42,10 @@ User = get_user_model()
 """
 1. Responsible for handling social authentication.
 """
-@extend_schema(tags=["Social Authentication"], description=social_auth_documentation)
+@custom_provider_auth_class
 class CustomProviderAuthView(ProviderAuthView):
 
-    @extend_schema(description=social_auth_post_method_documentation)
+    @custom_provider_auth_post
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
 
@@ -87,11 +88,11 @@ class CustomProviderAuthView(ProviderAuthView):
 """
 2. Responsible for creating JWT tokens and set in Cookies.
 """
-@extend_schema(tags=["Authentication"], description=token_obtain_class_documentation)
+@custom_token_obtain_pair_class
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
 
-    @extend_schema(description=token_obtain_pair_post_documentation)
+    @custom_token_obtain_pair_post
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
         
@@ -109,9 +110,9 @@ class CustomTokenObtainPairView(TokenObtainPairView):
 """
 3. Responsible for refreshing JWT tokens and set new tokens in Cookies.
 """
-@extend_schema(tags=["Authentication"], description=token_refresh_class_documentation)
+@custom_token_refresh_class
 class CustomTokenRefreshView(TokenRefreshView):
-    @extend_schema(description=token_refresh_post_documentation)
+    @custom_token_refresh_post
     def post(self, request, *args, **kwargs):
         refresh_token = get_cookie_from_request(request, 'refresh')
         if refresh_token:
@@ -163,9 +164,10 @@ class CustomTokenRefreshView(TokenRefreshView):
 """
 4. Responsible for verifying JWT tokens.
 """
-@extend_schema(tags=["Authentication"], description=token_verify_class_documentation)
+@custom_token_verify_class
 class CustomTokenVerifyView(TokenVerifyView):
-    @extend_schema(description=token_verify_post_documentation)
+
+    @custom_token_verify_post
     def post(self, request, *args, **kwargs):
         access_token = get_cookie_from_request(request, 'access')
         if access_token:
@@ -180,9 +182,10 @@ class CustomTokenVerifyView(TokenVerifyView):
 """
 5. Responsible for logging out the user by clearing the JWT tokens from cookies.
 """
-@extend_schema(tags=["Authentication"])
+@logout_class
 class LogoutView(APIView):
-    @extend_schema(description=logout_documentation)
+
+    @logout_post
     def post(self, request, *args, **kwargs):
         response = Response(status=status.HTTP_204_NO_CONTENT)
         clear_cookie_response(response, 'access')
