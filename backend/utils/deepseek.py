@@ -1,52 +1,157 @@
+import ast
 import json
-from openai import OpenAI
-from django.conf import settings
+import re
 import PyPDF2
 import docx2txt
 import mimetypes
 from io import BytesIO
 from rest_framework.exceptions import ValidationError
+from .shared import get_ai_response
 ##############################################################################################
 
-# Initialize the OpenAI client
-client = OpenAI(
-    base_url=settings.LLM_BASE_URL,
-    api_key=settings.LLM_API_KEY,
-)
 
-def clean_ai_response(ai_response):
+def normalize_keys(parsed_json):
     """
-    Corrects the keys in the AI response to match the expected format,
-    handles missing or extra keys, and ensures correct data types.
-    This function normalizes keys to lowercase.
+    Normalize keys in the parsed JSON and ensure the output has specific structure.
+
+    Rules:
+    - Keys starting with "sc" → "score" (float)
+    - Keys starting with "im" → "improvements" (list of str)
+    - Keys starting with "st" → "strengths" (list of str)
+    - All keys are made lowercase before matching
     """
-    # Create a new dictionary with lowercase keys
-    normalized_response = {key.lower(): value for key, value in ai_response.items()}
+    result = {
+        "score": 0.0,
+        "strengths": [],
+        "improvements": []
+    }
 
-    # Corrected response dictionary
-    corrected_response = {}
+    for key, value in parsed_json.items():
+        key = key.lower()
 
-    # Ensure the score is a float
-    if 'score' in normalized_response:
-        try:
-            corrected_response['score'] = float(normalized_response['score'])
-        except ValueError:
-            corrected_response['score'] = 0.0  # Default value if conversion fails
-    else:
-        corrected_response['score'] = 0.0  # Default value if missing
+        if key.startswith("sc"):
+            try:
+                result["score"] = float(value)
+            except (ValueError, TypeError):
+                result["score"] = 0.0
 
-    # Correct capitalization and key names for 'strengths'
-    corrected_response['strengths'] = normalized_response.get('strengths', [])
+        elif key.startswith("im"):
+            if isinstance(value, list):
+                result["improvements"] = [str(v) for v in value]
+            else:
+                result["improvements"] = [str(value)]
 
-    # Handle 'improvement' vs 'improvements'
-    corrected_response['improvements'] = normalized_response.get('improvement', normalized_response.get('improvements', []))
+        elif key.startswith("st"):
+            if isinstance(value, list):
+                result["strengths"] = [str(v) for v in value]
+            else:
+                result["strengths"] = [str(value)]
 
-    # Remove any unexpected keys (to make sure only valid keys are included)
-    valid_keys = ['score', 'strengths', 'improvements']
-    for key in list(normalized_response.keys()):
-        if key not in valid_keys:
-            normalized_response.pop(key)
-    return corrected_response
+    return result
+
+
+def sanitize_ai_response_content(response_content):
+    """
+    Cleans AI-generated content and attempts to convert it into a valid JSON object.
+    Then normalizes keys using `normalize_keys()`.
+
+    Steps:
+    1. Remove Markdown formatting like ```json or ```
+    2. Attempt json.loads
+    3. If that fails, apply a series of regex-based cleanup steps:
+       - Replace single quotes with double quotes
+       - Remove trailing commas
+       - Fix malformed list strings like: ["str1 → ["str1"]
+       - Ensure list items are quoted
+       - Close unclosed brackets and braces
+    4. Attempt to parse again using json.loads or ast.literal_eval
+    5. If all succeeds, normalize and return
+    """
+    # Step 1: Remove markdown-style code fencing
+    content = response_content.strip()
+    if content.startswith("```json") and content.endswith("```"):
+        content = re.sub(r"^```json\s*|\s*```$", "", content.strip(), flags=re.DOTALL)
+    elif content.startswith("```") and content.endswith("```"):
+        content = re.sub(r"^```\s*|\s*```$", "", content.strip(), flags=re.DOTALL)
+
+    # Step 2: Try parsing as JSON directly
+    try:
+        parsed = json.loads(content)
+        return normalize_keys(parsed)
+    except json.JSONDecodeError:
+        pass  # Proceed to fix content
+
+    # Step 3: Apply fixups
+
+    # Replace single quotes with double quotes
+    content = content.replace("'", '"')
+
+    # Fix malformed list string like: ["str1  →  ["str1"]
+    content = re.sub(r'\[\s*"([^"]+?)\s*(?<!")\]', r'["\1"]', content)
+
+    # Issue Fix: Remove extra commas or unbalanced array items:
+    # Fix malformed lists:
+    #  - ["something", "something" ----> ["something", "something"]
+    #  - ["Something", "something", " ----> ["something", "something"]
+    #  - ["Something", "something ----> ["something", "something"]
+    content = re.sub(r'(\[\s*)(".*?")(\s*,\s*")', r'\1\2\3', content)  # fixing trailing commas
+    content = re.sub(r'(\[\s*")([^"]+)(?=\s*,)', r'\1\2', content)  # removing trailing commas within list
+    content = re.sub(r'(\[\s*"[^"]*")(\s*,)', r'\1\2', content)  # fixing last item in list
+    content = re.sub(r'(\[\s*")([^"]+)(?=\s*,\s*")', r'\1\2', content)  # removing extra commas
+
+    # Additional fixes for malformed lists, where items were missing closing brackets or quotes
+    content = re.sub(r'(\[\s*"[^"]+?)\s*(?=\])', r'\1"]', content)  # fix: ["str1 → ["str1"]
+    content = re.sub(r'\[\s*([^\[\]]*?)\s*(?=\])', r'["\1"]', content)  # fixing empty or unquoted items
+
+    # Remove trailing commas before closing brackets/braces
+    content = re.sub(r",\s*([\]}])", r"\1", content)
+
+    # Best-effort fix: Quote unquoted list items (e.g., [item1, item2] → ["item1", "item2"])
+    def fix_unquoted_list_items(match):
+        inner = match.group(1)
+        items = [item.strip() for item in inner.split(',')]
+        fixed = []
+        for item in items:
+            if not (item.startswith('"') and item.endswith('"')):
+                item = f'"{item.strip("\"\'")}"'
+            fixed.append(item)
+        return f"[{', '.join(fixed)}]"
+
+    content = re.sub(r"\[\s*([^\[\]]+?)\s*\]", fix_unquoted_list_items, content)
+
+    # Count and close unbalanced square brackets []
+    open_brackets = content.count('[')
+    close_brackets = content.count(']')
+    if open_brackets > close_brackets:
+        content += ']' * (open_brackets - close_brackets)
+
+    # Count and close unbalanced curly braces {}
+    open_braces = content.count('{')
+    close_braces = content.count('}')
+    if open_braces > close_braces:
+        content += '}' * (open_braces - close_braces)
+
+    # Step 4: Try parsing again using json.loads
+    try:
+        parsed = json.loads(content)
+        return normalize_keys(parsed)
+    except json.JSONDecodeError:
+        pass
+
+    # Step 5: Final fallback using ast.literal_eval (safer than eval)
+    try:
+        parsed = ast.literal_eval(content)
+        if isinstance(parsed, dict):
+            return normalize_keys(parsed)
+        else:
+            raise ValueError("Final parsed result is not a dictionary")
+    except Exception as e:
+        raise ValueError(f"Failed to clean and parse response: {e}")
+
+
+
+
+
 
 class ResumeAnalyzer:
     def extract_text(self, file):
@@ -100,25 +205,23 @@ class ResumeAnalyzer:
         
         try:
             print("Analyzing resume...")
-            response = client.chat.completions.create(
-                extra_headers={
-                    "HTTP-Referer": settings.SITE_URL,  # Optional
-                    "X-Title": settings.SITE_NAME,  # Optional
-                },
-                extra_body={},
-                model=settings.LLM_MODEL,
-                messages=[{"role": "user", "content": prompt}],
-            )
-
-            try:
-                response_content =  response.choices[0].message.content
-            except Exception as e:
-                print(f"Error occured getting content: ", e)
-                raise ValidationError(response)
+            response_content = get_ai_response(prompt)
             
-            cleaned_content = response_content.strip("```json\n").strip("```")
-            print("cleaned content: ", cleaned_content)
-            return clean_ai_response(json.loads(cleaned_content))
+            print("\n")
+            print("\n==============================================\n")
+            print("\n\n\nresponse content: \n", response_content)
+            print("\n==============================================\n")
+            print("\n")
+
+            cleaned_content = sanitize_ai_response_content(response_content)
+
+            print("\n")
+            print("\n==============================================\n")
+            print("\ncleaned content: \n", cleaned_content)
+            print("\n==============================================\n")
+            print("\n")
+
+            return cleaned_content
         except json.JSONDecodeError as e:
             raise ValidationError(f"Invalid JSON response: {e}")
         except Exception as e:
