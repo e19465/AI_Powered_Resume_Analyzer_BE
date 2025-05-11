@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'analyzer',
     'newsletter',
     'shared',
+    'pricing',
 
     # external apps
     'rest_framework', # Django REST framework
