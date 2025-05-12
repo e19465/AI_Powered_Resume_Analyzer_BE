@@ -28,7 +28,10 @@ from .schemas import (
 ##############################################################################################
 
 
-# Add pricing data
+
+"""
+1. API to add new pricing data tier
+"""
 @add_pricing_class
 class PricingTierCreateAPIView(APIView):
     permission_classes = [IsAdminUser]
@@ -55,7 +58,9 @@ class PricingTierCreateAPIView(APIView):
 
 
 
-# get all pricing data
+"""
+2. API to get all pricing data tiers
+"""
 @get_all_pricing_class
 class PricingTierListAPIView(APIView):
     permission_classes = [AllowAny]
@@ -75,7 +80,9 @@ class PricingTierListAPIView(APIView):
 
 
 
-# get one pricing data
+"""
+3. API to get one pricing data tier
+"""
 @get_one_pricing_class
 class PricingTierDetailAPIView(APIView):
     permission_classes = [AllowAny]
@@ -98,7 +105,9 @@ class PricingTierDetailAPIView(APIView):
 
 
 
-# update pricing data
+"""
+4. API to update pricing data tier
+"""
 @update_pricing_class
 class PricingTierUpdateAPIView(APIView):
     permission_classes = [IsAdminUser]
@@ -126,7 +135,9 @@ class PricingTierUpdateAPIView(APIView):
 
 
 
-# delete pricing data
+"""
+4. API to delete pricing data tier
+"""
 @delete_pricing_class
 class PricingTierDeleteAPIView(APIView):
     permission_classes = [IsAdminUser]

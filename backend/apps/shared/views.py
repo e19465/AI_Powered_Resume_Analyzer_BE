@@ -16,6 +16,9 @@ from .schemas import (
 
 
 
+"""
+1. API to send the contact email
+"""
 @send_contact_email_class
 class SendContactEmailView(APIView):
     permission_classes = [AllowAny]
