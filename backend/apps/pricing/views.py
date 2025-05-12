@@ -2,16 +2,38 @@ from rest_framework.views import APIView
 from rest_framework import status
 from .models import PricingTier
 from .serializers import PricingTierSerializer
-from rest_framework.exceptions import ValidationError, NotFound, PermissionDenied
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.exceptions import (
+    ValidationError, 
+    NotFound, 
+    PermissionDenied
+)
+from rest_framework.permissions import (
+    AllowAny, 
+    IsAdminUser
+)
 from utils.api_response import ApiResponse
 from utils.custom_exceptions import BadRequest
+from .schemas import (
+    get_all_pricing_class,
+    get_all_pricing_get,
+    add_pricing_class,
+    add_pricing_post,
+    get_one_pricing_class,
+    get_one_pricing_get,
+    update_pricing_class,
+    update_pricing_put,
+    delete_pricing_class,
+    delete_pricing_delete
+)
 ##############################################################################################
 
-# Create
+
+# Add pricing data
+@add_pricing_class
 class PricingTierCreateAPIView(APIView):
     permission_classes = [IsAdminUser]
 
+    @add_pricing_post
     def post(self, request):
         try:
             serializer = PricingTierSerializer(data=request.data)
@@ -31,10 +53,14 @@ class PricingTierCreateAPIView(APIView):
             print("An error occurred:", str(e))
             raise ValidationError(str(e))
 
-# Read
+
+
+# get all pricing data
+@get_all_pricing_class
 class PricingTierListAPIView(APIView):
     permission_classes = [AllowAny]
 
+    @get_all_pricing_get
     def get(self, request):
         try:
             tiers = PricingTier.objects.all()
@@ -47,9 +73,14 @@ class PricingTierListAPIView(APIView):
         except Exception as e:
             raise ValidationError(str(e))
 
+
+
+# get one pricing data
+@get_one_pricing_class
 class PricingTierDetailAPIView(APIView):
     permission_classes = [AllowAny]
 
+    @get_one_pricing_get
     def get(self, request, **kwargs):
         try:
             pricing_id = kwargs['pricing_id']
@@ -65,10 +96,14 @@ class PricingTierDetailAPIView(APIView):
         except Exception as e:
             raise ValidationError(str(e))
 
-# Update
+
+
+# update pricing data
+@update_pricing_class
 class PricingTierUpdateAPIView(APIView):
     permission_classes = [IsAdminUser]
 
+    @update_pricing_put
     def put(self, request, **kwargs):
         try:
             pricing_id = kwargs['pricing_id']   
@@ -89,10 +124,14 @@ class PricingTierUpdateAPIView(APIView):
         except Exception as e:
             raise ValidationError(str(e))
 
-# Delete
+
+
+# delete pricing data
+@delete_pricing_class
 class PricingTierDeleteAPIView(APIView):
     permission_classes = [IsAdminUser]
     
+    @delete_pricing_delete
     def delete(self, request, **kwargs):
         try:
             pricing_id = kwargs['pricing_id']

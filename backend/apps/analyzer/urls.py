@@ -27,5 +27,5 @@ urlpatterns = [
     path('delete-analysis-group/<str:analysis_uuid>/', DeleteAnalysisGroupView.as_view(), name='delete_analysis_group'),
 
     # Delete Analysis Result
-    path('delete-analysis-result/<str:analysis_result_id>/', DeleteSingleAnalysisResultView.as_view(), name='delete_analysis_result'),
+    path('delete-analysis-result/<int:analysis_result_id>/', DeleteSingleAnalysisResultView.as_view(), name='delete_analysis_result'),
 ]

@@ -16,7 +16,8 @@ from .serializers import (
     AnalyzeResumeRequestSerializer
 )
 from utils.api_response_serializer import ApiResponseSerializer
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, OpenApiParameter
+from drf_spectacular.types import OpenApiTypes
 ##############################################################################################
 
 
@@ -61,6 +62,15 @@ get_analysis_by_analysis_uuid_class = extend_schema(
 
 get_analysis_by_analysis_uuid_get = extend_schema(
     description=get_analysis_by_analysis_uuid_documentation,
+    parameters=[
+        OpenApiParameter(
+            name='analysis_uuid',
+            type=OpenApiTypes.UUID,
+            location=OpenApiParameter.PATH,
+            description='UUID of the analysis',
+            required=True
+        )
+    ],
 )
 
 
@@ -91,6 +101,15 @@ delete_analysis_group_class = extend_schema(
 
 delete_analysis_group_delete = extend_schema(
     description=delete_analysis_group_documentation,
+    parameters=[
+        OpenApiParameter(
+            name='analysis_uuid',
+            type=OpenApiTypes.UUID,
+            location=OpenApiParameter.PATH,
+            description='UUID of the analysis',
+            required=True
+        )
+    ],
 )
 
 
@@ -106,6 +125,15 @@ delete_single_analysis_result_class = extend_schema(
 
 delete_single_analysis_result_delete = extend_schema(
     description=delete_single_analysis_result_documentation,
+    parameters=[
+        OpenApiParameter(
+            name='analysis_result_id',
+            type=OpenApiTypes.INT,
+            location=OpenApiParameter.PATH,
+            description='ID of the single Analysis result',
+            required=True
+        )
+    ],
 )
 
 

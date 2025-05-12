@@ -129,6 +129,35 @@ social provider. It also sets these tokens securely in HTTP-only cookies.
 - Sets tokens as HTTP-only cookies to improve security
 """
 
+social_auth_get_method_documentation = """
+🔐 GET: Initiate Social Authentication Flow
+-------------------------------------------
+
+🎯 Description:
+    Triggers the initial phase of the social authentication process by redirecting
+    the user to the external provider's authorization endpoint (e.g., Google, Facebook).
+
+📌 Use Case:
+    This method is called when a user starts logging in using a social provider.
+    It prepares the necessary authorization URL and redirects the user to the provider's login screen.
+
+🔄 Flow:
+    - Constructs the provider-specific redirect URL.
+    - Redirects the user to the provider's OAuth page for authentication.
+
+🧾 Args:
+    request (Request): The HTTP request object containing query parameters (e.g., `provider`).
+    *args: Additional positional arguments passed to the parent method.
+    **kwargs: Additional keyword arguments passed to the parent method.
+
+🚀 Returns:
+    Response: A redirect response that navigates the user to the provider's login/consent screen.
+
+⚠️ Raises:
+    - May raise exceptions inherited from the base `ProviderAuthView` if the provider is not supported.
+"""
+
+
 social_auth_post_method_documentation = """
 🔁 POST Request Handler
 

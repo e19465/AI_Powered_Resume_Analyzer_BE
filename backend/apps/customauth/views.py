@@ -19,6 +19,7 @@ from .schemas import (
     logout_class,
     logout_post,
     custom_provider_auth_class,
+    custom_provider_auth_get,
     custom_provider_auth_post,
     custom_token_obtain_pair_class,
     custom_token_obtain_pair_post,
@@ -44,6 +45,10 @@ User = get_user_model()
 """
 @custom_provider_auth_class
 class CustomProviderAuthView(ProviderAuthView):
+
+    @custom_provider_auth_get
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
 
     @custom_provider_auth_post
     def post(self, request, *args, **kwargs):
