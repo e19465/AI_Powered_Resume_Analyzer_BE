@@ -242,29 +242,18 @@ class GetAnalysisByAnalysisUUIDView(APIView):
 
             if not analysis_results.exists():
                 raise NotFound("No analysis results found for the provided UUID.")
-            
-            # Get the job description for this analysis
-            job_description = JobDescription.objects.get(
-                id=analysis_results.first().job_description.id
-            )
-            job_description_data = JobDescriptionSerializer(job_description).data
-
-            try:
-                title_obj = AnalysisTitles.objects.get(analysis=analysis_uuid)
-                title = title_obj.title
-            except AnalysisTitles.DoesNotExist:
-                title = "Untitled"
 
             # Get analysis results and add resume details
             analysis_results_data = AnalysisResultSerializer(analysis_results, many=True).data
+            job_description_data = analysis_results_data[0]['job_description']
+
             for result in analysis_results_data:
-                resume = Resume.objects.get(id=result['resume'])
+                resume = Resume.objects.get(id=result['resume']['id'])
                 resume_data = ResumeSerializer(resume).data
                 result['resume_details'] = resume_data
 
             response = {
                 'job_description': job_description_data,
-                'title': title,
                 'results': analysis_results_data
             }
 
