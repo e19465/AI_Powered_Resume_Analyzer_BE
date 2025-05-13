@@ -30,5 +30,5 @@ Returns:
     
 Raises:
     BadRequest: If required fields are missing
-    ValidationError: For other processing errors
+    SomethingWentWrong: For other processing errors
 """

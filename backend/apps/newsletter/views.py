@@ -4,13 +4,15 @@ from django.contrib.auth import get_user_model
 from utils.api_response import ApiResponse
 from rest_framework import status
 from .models import NewsLetter
-from utils.custom_exceptions import BadRequest
+from utils.custom_exceptions import (
+    BadRequest,
+    SomethingWentWrong
+)
 from .serializers import (
     NewsLetterSerializer,
     ValidateEmailSerializer
 )
 from rest_framework.exceptions import (
-    ValidationError, 
     NotFound, 
     PermissionDenied
 )
@@ -100,7 +102,7 @@ class NewsLetterSendSubscribeLinkView(APIView):
             raise e
         except Exception as e:
             print("Error in sending newsletter subscription email", e)
-            raise ValidationError(e)
+            raise SomethingWentWrong(f"Something went wrong while sending newsletter subscription email")
 
 
 
@@ -151,7 +153,8 @@ class NewsLetterSubscribeView(APIView):
         except BadRequest as e:
             raise e
         except Exception as e:
-            raise ValidationError(e)
+            print(f"[Newsletter Subscribe Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while subscribing to newsletter")
       
     
 
@@ -182,7 +185,8 @@ class NewsLetterGetAllView(APIView):
         except PermissionDenied as e:
             raise e
         except Exception as e:
-            raise ValidationError(e)
+            print(f"[Newsletter Get All Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while fetching all newsletter subscriptions")
 
 
 
@@ -231,7 +235,8 @@ class NewsLetterSendUnsubscribeLinkView(APIView):
         except BadRequest as e:
             raise e
         except Exception as e:
-            raise ValidationError(e)
+            print(f"[Newsletter Send Unsubscribe Link Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while sending newsletter unsubscribe link")
         
 
 
@@ -274,4 +279,5 @@ class NewsLetterUnsubscribeView(APIView):
         except PermissionDenied as e:
             raise e
         except Exception as e:
-            raise ValidationError(e)
+            print(f"[Newsletter Unsubscribe Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while unsubscribing from newsletter")

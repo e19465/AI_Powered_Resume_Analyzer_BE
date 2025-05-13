@@ -11,6 +11,8 @@ from .comments import (
     delete_single_analysis_result_documentation,
     GetAnalysisByAnalysisUUIDView_documentation,
     get_analysis_by_analysis_uuid_documentation,
+    GetRecentAnalysisResultsView_class_documentation,
+    GetRecentAnalysisResultsView_get_documentation
 )
 from .serializers import (
     AnalyzeResumeRequestSerializer
@@ -138,6 +140,27 @@ delete_single_analysis_result_delete = extend_schema(
 
 
 
+
+
+#! Get Recent Analysis Results
+get_recent_analysis_results_class = extend_schema(
+    tags=["Analyzer"],
+    responses=ApiResponseSerializer,
+    description=GetRecentAnalysisResultsView_class_documentation,
+)
+
+get_recent_analysis_results_get = extend_schema(
+    description=GetRecentAnalysisResultsView_get_documentation,
+    parameters=[
+        OpenApiParameter(
+            name='limit',
+            type=OpenApiTypes.INT,
+            location=OpenApiParameter.QUERY,
+            description='Limit the number of results (Can be provided | default 5)',
+            required=False
+        )
+    ],
+)
 
 
 

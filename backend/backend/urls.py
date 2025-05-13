@@ -34,7 +34,7 @@ urlpatterns = [
     path(api_url('user-auth/'), include('customauth.urls')),
 
     # Analyzer
-    path(api_url('analyzer/'), include('analyzer.urls')),
+    path(api_url('resume-analyzer/'), include('analyzer.urls')),
 
     # Newsletter
     path(api_url('newsletter/'), include('newsletter.urls')),
@@ -44,6 +44,9 @@ urlpatterns = [
 
     # Pricing
     path(api_url('pricing/'), include('pricing.urls')),
+
+    # Wallet
+    path(api_url('wallet/'), include('wallet.urls')),
 
     # Swagger API documentation
     path(api_url('docs/schema/'), SpectacularAPIView.as_view(), name="schema"),

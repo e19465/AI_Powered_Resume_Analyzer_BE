@@ -5,7 +5,6 @@ from rest_framework.parsers import MultiPartParser
 from utils.deepseek import ResumeAnalyzer
 from django.db.models import Count, Avg, Max
 from rest_framework.exceptions import (
-    ValidationError, 
     NotFound, 
     PermissionDenied
 )
@@ -32,15 +31,20 @@ from .schemas import (
     delete_analysis_group_delete,
     delete_single_analysis_result_class,
     delete_single_analysis_result_delete,
+    get_recent_analysis_results_class,
+    get_recent_analysis_results_get
 )
 from .serializers import (
-    JobDescriptionSerializer, 
     ResumeSerializer, 
     AnalysisResultSerializer,
 )
 from django.db import transaction
 from utils.api_response import ApiResponse
-from utils.custom_exceptions import BadRequest
+from utils.custom_exceptions import (
+    BadRequest, 
+    SomethingWentWrong
+)
+from collections import defaultdict
 from utils.constants import RESUME_FOLDER
 ##############################################################################################
 
@@ -78,7 +82,7 @@ class AnalyzeResumeView(APIView):
                     file_url = upload_file(file, RESUME_FOLDER)
 
                     if not file_url:
-                        raise ValidationError("Error uploading file to Cloudinary")
+                        raise SomethingWentWrong("Error uploading file to Cloudinary")
                     
 
                     resume = Resume(user=request.user, file=file_url, original_filename=file_name)
@@ -92,7 +96,7 @@ class AnalyzeResumeView(APIView):
                         })
                 except Exception as e:
                     print(f"[Resume Processing Error] {file_name}: {e}")
-                    raise ValidationError(f"Error processing resume {file_name}: {e}")
+                    raise SomethingWentWrong(f"Something went wrong while processing resume {file_name}")
 
             if not resumes_data:
                 raise BadRequest("No valid resumes processed")
@@ -111,7 +115,7 @@ class AnalyzeResumeView(APIView):
             analysis_uuid = uuid.uuid4()
 
             if not results or "analyses" not in results:
-                raise ValidationError("Error analyzing resumes: Invalid analysis result.")
+                raise SomethingWentWrong("Error analyzing resumes: Invalid analysis result.")
 
             # Prepare a list of AnalysisResult objects to save in bulk
             analysis_results = [
@@ -161,11 +165,11 @@ class AnalyzeResumeView(APIView):
         
         except BadRequest as e:
             raise e
-        except ValidationError as e:
+        except SomethingWentWrong as e:
             raise e
         except Exception as e:
-            print(f"[Analyze Resume Error] {e}")
-            raise ValidationError(f"An error occurred while processing resumes - {e}")
+            print(f"[Analyze Resume Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while analyzing resumes")
 
 
 
@@ -215,8 +219,8 @@ class GroupResultsByAnalysisView(APIView):
                 status_code=status.HTTP_200_OK
             )
         except Exception as e:
-            print(f"[Group Results Error] {e}")
-            raise ValidationError(f"An error occurred while grouping results - {e}")
+            print(f"[Group Results Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while fetching grouped results")
 
 
 
@@ -239,17 +243,13 @@ class GetAnalysisByAnalysisUUIDView(APIView):
 
             if not analysis_results.exists():
                 raise NotFound("No analysis results found for the provided UUID.")
-            
-            # Get the job description for this analysis
-            job_description = JobDescription.objects.get(
-                id=analysis_results.first().job_description.id
-            )
-            job_description_data = JobDescriptionSerializer(job_description).data
 
             # Get analysis results and add resume details
             analysis_results_data = AnalysisResultSerializer(analysis_results, many=True).data
+            job_description_data = analysis_results_data[0]['job_description']
+
             for result in analysis_results_data:
-                resume = Resume.objects.get(id=result['resume'])
+                resume = Resume.objects.get(id=result['resume']['id'])
                 resume_data = ResumeSerializer(resume).data
                 result['resume_details'] = resume_data
 
@@ -270,8 +270,8 @@ class GetAnalysisByAnalysisUUIDView(APIView):
         except NotFound as e:
             raise e
         except Exception as e:
-            print(f"[Get Analysis By Analysis UUID Error] {e}")
-            raise ValidationError(f"An error occurred while getting analysis by analysis UUID - {e}")
+            print(f"[Get Analysis By Analysis UUID Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while fetching analysis")
 
 
 
@@ -318,7 +318,8 @@ class DeleteAllAnalysisResultsView(APIView):
         except NotFound as e:
             raise e
         except Exception as e:
-            raise ValidationError(f"Error while deleting all analysis results - {str(e)}")
+            print(f"[Delete All Analysis Results Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while deleting all analysis results")
 
 
 
@@ -373,7 +374,8 @@ class DeleteAnalysisGroupView(APIView):
         except PermissionDenied as e:
             raise e
         except Exception as e:
-            raise ValidationError(f"Error deleting group by analysis UUID - {str(e)}")
+            print(f"[Delete Analysis Group Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while deleting group of analysis")
 
 
 
@@ -426,4 +428,88 @@ class DeleteSingleAnalysisResultView(APIView):
         except PermissionDenied as e:
             raise e
         except Exception as e:
-            raise ValidationError(f"Error deleting analysis result by ID - {str(e)}")
+            print(f"[Delete Single Analysis Result Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while deleting analysis result by ID")
+
+
+
+"""
+7. API to get recent analysis results
+"""
+@get_recent_analysis_results_class
+class GetRecentAnalysisResultsView(APIView):
+
+    @get_recent_analysis_results_get
+    def get(self, request, *args, **kwargs):
+        try:
+            user = request.user
+            try:
+                limit = int(request.query_params.get("limit", 5))
+            except ValueError:
+                limit = 5
+
+            # Fetch results with prefetch_related and select_related
+            results = (
+                AnalysisResult.objects
+                .filter(resume__user=user)
+                .order_by('-analysis_date')
+                .select_related('resume', 'job_description')
+                .prefetch_related('resume__user')  # if needed
+                .only(  # Specify only needed fields
+                    'id',
+                    'analysis',
+                    'analysis_date',
+                    'score',
+                    'is_best_match',
+                    'resume__id',
+                    'resume__original_filename',
+                    'resume__file',
+                    'job_description__text'
+                )[:limit]
+            )
+
+            # Get analysis UUIDs for batch title fetching
+            analysis_uuids = {result.analysis for result in results}
+            
+            # Fetch all titles in one query
+            titles = {
+                title.analysis: title.title 
+                for title in AnalysisTitles.objects.filter(analysis__in=analysis_uuids)
+            }
+
+            # Group by analysis UUID
+            grouped = defaultdict(list)
+            for result in results:
+                grouped[result.analysis].append(result)
+
+            response_data = []
+            for analysis_uuid, items in grouped.items():
+                first = items[0]
+                
+                resumes_data = []
+                for r in items:
+                    resumes_data.append({
+                        "id": r.resume.id,
+                        "original_filename": r.resume.original_filename,
+                        "file": r.resume.file if r.resume.file else None,
+                        "score": r.score,
+                        "is_best_match": r.is_best_match
+                    })
+
+                response_data.append({
+                    "id": str(first.id),
+                    "analysis": str(analysis_uuid),
+                    "title": titles.get(analysis_uuid, f"{first.job_description.text} Analysis"),
+                    "analysis_date": first.analysis_date.date(),
+                    "resumes": resumes_data
+                })
+
+            return ApiResponse.success(
+                message="Recent analysis results fetched successfully",
+                data=response_data,
+                status_code=status.HTTP_200_OK
+            )
+        except Exception as e:
+            print(f"[Get Recent Analysis Results Error] : {e}")
+            raise SomethingWentWrong("Something went wrong while fetching recent analysis results")
+

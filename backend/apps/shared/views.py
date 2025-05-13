@@ -1,8 +1,10 @@
 from rest_framework.views import APIView
 from rest_framework import status
 from utils.api_response import ApiResponse
-from utils.custom_exceptions import BadRequest
-from rest_framework.exceptions import ValidationError
+from utils.custom_exceptions import (
+    BadRequest,
+    SomethingWentWrong
+)
 from django.conf import settings
 from rest_framework.permissions import AllowAny
 from datetime import datetime
@@ -52,4 +54,5 @@ class SendContactEmailView(APIView):
         except BadRequest as e:
             raise e
         except Exception as e:
-            raise ValidationError(str(e))
+            print(f"[Send Contact Email Error] : {e}")
+            raise SomethingWentWrong("Something went wrong while sending contact email")

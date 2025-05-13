@@ -5,7 +5,8 @@ from .views import (
     DeleteAllAnalysisResultsView,
     DeleteAnalysisGroupView,
     DeleteSingleAnalysisResultView,
-    GetAnalysisByAnalysisUUIDView
+    GetAnalysisByAnalysisUUIDView,
+    GetRecentAnalysisResultsView
 )
 ##############################################################################################
 
@@ -28,4 +29,7 @@ urlpatterns = [
 
     # Delete Analysis Result
     path('delete-analysis-result/<int:analysis_result_id>/', DeleteSingleAnalysisResultView.as_view(), name='delete_analysis_result'),
+
+    # Get Recent Analysis Results
+    path('recent-resume-analyses/', GetRecentAnalysisResultsView.as_view(), name='get_recent_analysis_results'),
 ]

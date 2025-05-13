@@ -5,7 +5,6 @@ import PyPDF2
 import docx2txt
 import mimetypes
 from io import BytesIO
-from rest_framework.exceptions import ValidationError
 from .shared import get_ai_response
 ##############################################################################################
 
@@ -223,7 +222,7 @@ class ResumeAnalyzer:
 
             return cleaned_content
         except json.JSONDecodeError as e:
-            raise ValidationError(f"Invalid JSON response: {e}")
+            raise Exception(f"Error analyzing resume: {e}")
         except Exception as e:
             print(f"Error analyzing resume: {e}")
             raise Exception(f"Error analyzing resume: {e}")

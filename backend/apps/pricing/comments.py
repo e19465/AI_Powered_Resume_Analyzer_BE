@@ -58,7 +58,7 @@ Returns:
 Raises:
     PermissionDenied: If user lacks permission.
     BadRequest: If the serializer is invalid.
-    ValidationError: For any unhandled exceptions.
+    SomethingWentWrong: For any unhandled exceptions.
 """
 
 
@@ -118,7 +118,7 @@ Returns:
     Response: A success response containing a list of pricing tiers.
 
 Raises:
-    ValidationError: If an unhandled exception occurs during processing.
+    SomethingWentWrong: If an unhandled exception occurs during processing.
 """
 
 
@@ -184,7 +184,7 @@ Returns:
 
 Raises:
     NotFound: If the pricing tier with the given ID does not exist.
-    ValidationError: For any unhandled exceptions.
+    SomethingWentWrong: For any unhandled exceptions.
 """
 
 
@@ -257,7 +257,7 @@ Returns:
 Raises:
     NotFound: If the pricing tier does not exist.
     BadRequest: If validation fails.
-    ValidationError: For any unexpected exception.
+    SomethingWentWrong: For any unexpected exception.
 """
 
 
@@ -315,5 +315,5 @@ Returns:
 
 Raises:
     NotFound: If the pricing tier with the specified ID does not exist.
-    ValidationError: For any unhandled exception during processing.
+    SomethingWentWrong: For any unhandled exception during processing.
 """
