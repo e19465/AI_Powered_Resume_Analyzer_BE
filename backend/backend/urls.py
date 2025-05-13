@@ -45,6 +45,9 @@ urlpatterns = [
     # Pricing
     path(api_url('pricing/'), include('pricing.urls')),
 
+    # Wallet
+    path(api_url('wallet/'), include('wallet.urls')),
+
     # Swagger API documentation
     path(api_url('docs/schema/'), SpectacularAPIView.as_view(), name="schema"),
     path(api_url('docs/schema/ui/'), SpectacularSwaggerView.as_view()),

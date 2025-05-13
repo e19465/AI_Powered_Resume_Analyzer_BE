@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     'newsletter',
     'shared',
     'pricing',
+    'wallet',
 
     # external apps
     'rest_framework', # Django REST framework
@@ -115,6 +116,12 @@ DJOSER = {
     'PASSWORD_RESET_CONFIRM_RETYPE': True, # re_new_password filed should be added and same as new_password
     'TOKEN_MODEL': None, # use default token model
     'SOCIAL_AUTH_ALLOWED_REDIRECT_URIS': os.environ.get('REDIRECT_URIS').split(','),
+
+    "SERIALIZERS": {
+        "user_create": "users.serializers.CustomUserCreateSerializer",
+        "user": "users.serializers.CustomUserCreateSerializer",
+        "user_create_password_retype": "users.serializers.CustomUserCreateSerializer",
+    },
 }
 
 
@@ -299,7 +306,12 @@ SIMPLE_JWT = {
     "SLIDING_TOKEN_REFRESH_SERIALIZER": "rest_framework_simplejwt.serializers.TokenRefreshSlidingSerializer",
 }
 
+
+
 AUTH_USER_MODEL = 'users.UserAccount' # Custom user model
+
+
+
 
 # Email settings
 EMAIL_BACKEND = 'django_ses.SESBackend'
@@ -310,3 +322,16 @@ AWS_SES_ACCESS_KEY_ID = os.environ.get('AWS_SES_ACCESS_KEY_ID')
 AWS_SES_SECRET_ACCESS_KEY = os.environ.get('AWS_SES_SECRET_ACCESS_KEY')
 AWS_SES_FROM_EMAIL = os.environ.get('AWS_SES_FROM_EMAIL')
 USE_SES_V2 = True
+
+
+
+
+# user credits
+FREE_CREDITS_REGISTRATION = os.environ.get('FREE_CREDITS_REGISTRATION')
+DOLLAR_TO_CREDITS_RATE = os.environ.get('DOLLAR_TO_CREDITS_RATE')
+FREE_TIER_MONTHLY_ANALYSES = os.environ.get('FREE_TIER_MONTHLY_ANALYSES')
+PRO_TIER_MONTHLY_ANALYSES = os.environ.get('PRO_TIER_MONTHLY_ANALYSES')
+ENTERPRISE_TIER_MONTHLY_ANALYSES = os.environ.get('ENTERPRISE_TIER_MONTHLY_ANALYSES')
+FREE_TIER_MONTHLY_PRICE = os.environ.get('FREE_TIER_MONTHLY_PRICE')
+PRO_TIER_MONTHLY_PRICE = os.environ.get('PRO_TIER_MONTHLY_PRICE')
+ENTERPRISE_TIER_MONTHLY_PRICE = os.environ.get('ENTERPRISE_TIER_MONTHLY_PRICE')

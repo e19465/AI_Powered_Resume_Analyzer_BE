@@ -16,10 +16,10 @@ from .comments import (
 )
 from utils.api_response import ApiResponse
 from rest_framework import status
+from djoser.serializers import UserCreateSerializer
 
 User = get_user_model()
 ##############################################################################################
-
 
 
 @extend_schema(tags=["User-Account"], description=viewset_documentation)

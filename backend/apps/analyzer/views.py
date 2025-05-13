@@ -246,6 +246,12 @@ class GetAnalysisByAnalysisUUIDView(APIView):
             )
             job_description_data = JobDescriptionSerializer(job_description).data
 
+            try:
+                title_obj = AnalysisTitles.objects.get(analysis=analysis_uuid)
+                title = title_obj.title
+            except AnalysisTitles.DoesNotExist:
+                title = "Untitled"
+
             # Get analysis results and add resume details
             analysis_results_data = AnalysisResultSerializer(analysis_results, many=True).data
             for result in analysis_results_data:
@@ -255,6 +261,7 @@ class GetAnalysisByAnalysisUUIDView(APIView):
 
             response = {
                 'job_description': job_description_data,
+                'title': title,
                 'results': analysis_results_data
             }
 
