@@ -43,6 +43,7 @@ from utils.custom_exceptions import (
     BadRequest, 
     SomethingWentWrong
 )
+from collections import defaultdict
 from utils.constants import RESUME_FOLDER
 ##############################################################################################
 
@@ -439,3 +440,83 @@ class DeleteSingleAnalysisResultView(APIView):
         except Exception as e:
             print(f"[Delete Single Analysis Result Error] : {e}")
             raise SomethingWentWrong(f"Something went wrong while deleting analysis result by ID")
+
+
+
+"""
+7. API to get recent analysis results
+"""
+class GetRecentAnalysisResultsView(APIView):
+    def get(self, request, *args, **kwargs):
+        try:
+            user = request.user
+            try:
+                limit = int(request.query_params.get("limit", 5))
+            except ValueError:
+                limit = 5
+
+            # Fetch results with prefetch_related and select_related
+            results = (
+                AnalysisResult.objects
+                .filter(resume__user=user)
+                .order_by('-analysis_date')
+                .select_related('resume', 'job_description')
+                .prefetch_related('resume__user')  # if needed
+                .only(  # Specify only needed fields
+                    'id',
+                    'analysis',
+                    'analysis_date',
+                    'score',
+                    'is_best_match',
+                    'resume__id',
+                    'resume__original_filename',
+                    'resume__file',
+                    'job_description__text'
+                )[:limit]
+            )
+
+            # Get analysis UUIDs for batch title fetching
+            analysis_uuids = {result.analysis for result in results}
+            
+            # Fetch all titles in one query
+            titles = {
+                title.analysis: title.title 
+                for title in AnalysisTitles.objects.filter(analysis__in=analysis_uuids)
+            }
+
+            # Group by analysis UUID
+            grouped = defaultdict(list)
+            for result in results:
+                grouped[result.analysis].append(result)
+
+            response_data = []
+            for analysis_uuid, items in grouped.items():
+                first = items[0]
+                
+                resumes_data = []
+                for r in items:
+                    resumes_data.append({
+                        "id": r.resume.id,
+                        "original_filename": r.resume.original_filename,
+                        "file": r.resume.file if r.resume.file else None,
+                        "score": r.score,
+                        "is_best_match": r.is_best_match
+                    })
+
+                response_data.append({
+                    "id": str(first.id),
+                    "analysis": str(analysis_uuid),
+                    "title": titles.get(analysis_uuid, f"{first.job_description.text} Analysis"),
+                    "analysis_date": first.analysis_date.date(),
+                    "resumes": resumes_data
+                })
+
+            return ApiResponse.success(
+                message="Recent analysis results fetched successfully",
+                data=response_data,
+                status_code=status.HTTP_200_OK
+            )
+        except Exception as e:
+            print(f"[Get Recent Analysis Results Error] : {e}")
+            raise SomethingWentWrong("Something went wrong while fetching recent analysis results")
+

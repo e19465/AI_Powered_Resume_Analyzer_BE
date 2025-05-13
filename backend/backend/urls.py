@@ -34,7 +34,7 @@ urlpatterns = [
     path(api_url('user-auth/'), include('customauth.urls')),
 
     # Analyzer
-    path(api_url('analyzer/'), include('analyzer.urls')),
+    path(api_url('resume-analyzer/'), include('analyzer.urls')),
 
     # Newsletter
     path(api_url('newsletter/'), include('newsletter.urls')),

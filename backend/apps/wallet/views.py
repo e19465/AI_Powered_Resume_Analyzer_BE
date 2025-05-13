@@ -14,7 +14,6 @@ from utils.custom_exceptions import (
 )
 from analyzer.models import Resume
 from django.conf import settings
-from rest_framework.permissions import AllowAny
 ##############################################################################################
 
 
@@ -139,20 +138,19 @@ class DeletePlanView(APIView):
 6. API to get the available credits and analysis count
 """
 class AvailabeCreditsAnalysisCountView(APIView):
-    permission_classes = [AllowAny]
+
     def get(self, request, *args, **kwargs):
         try:
-            # user = request.user
-            # credit_account = CreditAccount.objects.get(user=user)
-            # available_credits = credit_account.credits
-            # resume_count = Resume.objects.filter(user=user).count()
-            # price_per_resume = settings.PRICE_PER_RESUME
-            # response = {
-            #     "available_credits": available_credits,
-            #     "resume_count": resume_count,
-            #     "price_per_resume": price_per_resume,
-            # }
-            raise Exception("test")
+            user = request.user
+            credit_account = CreditAccount.objects.get(user=user)
+            available_credits = credit_account.credits
+            resume_count = Resume.objects.filter(user=user).count()
+            price_per_resume = settings.PRICE_PER_RESUME
+            response = {
+                "available_credits": available_credits,
+                "resume_count": resume_count,
+                "price_per_resume": price_per_resume,
+            }
             return ApiResponse.success(
                 message="Available credits analysis count fetched successfully",
                 data=response,
