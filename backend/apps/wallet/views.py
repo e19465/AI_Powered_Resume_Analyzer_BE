@@ -14,6 +14,7 @@ from utils.custom_exceptions import (
 )
 from analyzer.models import Resume
 from django.conf import settings
+from rest_framework.permissions import AllowAny
 ##############################################################################################
 
 
@@ -36,7 +37,8 @@ class CreatePlanView(APIView):
                 )
             raise BadRequest(serializer.errors)
         except Exception as e:
-            raise SomethingWentWrong(f"Error in creating plan - {e}")
+            print(f"[Create Plan Error] : {e}")
+            raise SomethingWentWrong("Something went wrong while creating plan")
 
 
 
@@ -57,7 +59,8 @@ class ListPlansView(APIView):
                 status_code=status.HTTP_200_OK
             )
         except Exception as e:
-            raise SomethingWentWrong(f"Error in getting all plans - {e}")
+            print(f"[List Plans Error] : {e}")
+            raise SomethingWentWrong("Something went wrong while fetching all plans")
     
 
 
@@ -80,7 +83,8 @@ class GetSinglePlanView(APIView):
         except Plan.DoesNotExist:
             raise NotFound(f"Plan with id {plan_id} not found")
         except Exception as e:
-            raise SomethingWentWrong(f"Error in getting plan - {e}")
+            print(f"[Get Single Plan Error] : {e}")
+            raise SomethingWentWrong("Something went wrong while fetching plan")
 
 
 
@@ -104,7 +108,8 @@ class UpdatePlanView(APIView):
                 )
             raise BadRequest(serializer.errors)
         except Exception as e:
-            raise SomethingWentWrong(f"Error in updating plan - {e}")
+            print(f"[Update Plan Error] : {e}")
+            raise SomethingWentWrong("Something went wrong while updating plan")
 
 
 
@@ -125,7 +130,8 @@ class DeletePlanView(APIView):
         except Plan.DoesNotExist:
             raise NotFound(f"Plan with id {plan_id} not found")
         except Exception as e:
-            raise SomethingWentWrong(f"Error in deleting plan - {e}")
+            print(f"[Delete Plan Error] : {e}")
+            raise SomethingWentWrong("Something went wrong while deleting plan")
 
 
 
@@ -133,24 +139,27 @@ class DeletePlanView(APIView):
 6. API to get the available credits and analysis count
 """
 class AvailabeCreditsAnalysisCountView(APIView):
+    permission_classes = [AllowAny]
     def get(self, request, *args, **kwargs):
         try:
-            user = request.user
-            credit_account = CreditAccount.objects.get(user=user)
-            available_credits = credit_account.credits
-            resume_count = Resume.objects.filter(user=user).count()
-            price_per_resume = settings.PRICE_PER_RESUME
-            response = {
-                "available_credits": available_credits,
-                "resume_count": resume_count,
-                "price_per_resume": price_per_resume,
-            }
+            # user = request.user
+            # credit_account = CreditAccount.objects.get(user=user)
+            # available_credits = credit_account.credits
+            # resume_count = Resume.objects.filter(user=user).count()
+            # price_per_resume = settings.PRICE_PER_RESUME
+            # response = {
+            #     "available_credits": available_credits,
+            #     "resume_count": resume_count,
+            #     "price_per_resume": price_per_resume,
+            # }
+            raise Exception("test")
             return ApiResponse.success(
                 message="Available credits analysis count fetched successfully",
                 data=response,
                 status_code=status.HTTP_200_OK)
         except CreditAccount.DoesNotExist:
-            raise NotFound(f"Credit account for user {user.id} not found")
+            raise NotFound(f"Credit account for user user.id not found")
         except Exception as e:
-            raise SomethingWentWrong(f"Error in getting available credits analysis count - {e}")
+            print(f"[Available Credits Analysis Count Error] : {e}")
+            raise SomethingWentWrong("Something went wrong while fetching available credits analysis count")
 

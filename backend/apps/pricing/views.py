@@ -56,7 +56,7 @@ class PricingTierCreateAPIView(APIView):
             raise e
         except Exception as e:
             print("An error occurred:", str(e))
-            raise SomethingWentWrong(f"Error in creating pricing tier - {e}")
+            raise SomethingWentWrong(f"Something went wrong while creating pricing tier")
 
 
 
@@ -78,7 +78,8 @@ class PricingTierListAPIView(APIView):
                     status_code=status.HTTP_200_OK
                 )
         except Exception as e:
-            raise SomethingWentWrong(f"Error in getting all pricing tiers - {e}")
+            print(f"[Pricing Tier List Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while fetching all pricing tiers")
 
 
 
@@ -103,8 +104,8 @@ class PricingTierDetailAPIView(APIView):
         except PricingTier.DoesNotExist:
             raise NotFound(detail="Pricing tier not found")
         except Exception as e:
-            raise SomethingWentWrong(f"Error in getting pricing tier - {e}")
-
+            print(f"[Pricing Tier Detail Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while fetching pricing tier")
 
 
 """
@@ -133,7 +134,8 @@ class PricingTierUpdateAPIView(APIView):
         except BadRequest as e:
             raise e
         except Exception as e:
-            raise SomethingWentWrong(f"Error in updating pricing tier - {e}")
+            print(f"[Pricing Tier Update Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while updating pricing tier")
 
 
 
@@ -157,4 +159,5 @@ class PricingTierDeleteAPIView(APIView):
         except PricingTier.DoesNotExist:
             raise NotFound(detail="Pricing tier not found")
         except Exception as e:
-            raise SomethingWentWrong(f"Error in deleting pricing tier - {e}")
+            print(f"[Pricing Tier Delete Error] : {e}")
+            raise SomethingWentWrong("Something went wrong while deleting pricing tier")

@@ -54,4 +54,5 @@ class SendContactEmailView(APIView):
         except BadRequest as e:
             raise e
         except Exception as e:
-            raise SomethingWentWrong(f"Error in sending contact email - {e}")
+            print(f"[Send Contact Email Error] : {e}")
+            raise SomethingWentWrong("Something went wrong while sending contact email")

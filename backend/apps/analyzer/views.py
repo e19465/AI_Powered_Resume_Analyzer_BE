@@ -94,7 +94,7 @@ class AnalyzeResumeView(APIView):
                         })
                 except Exception as e:
                     print(f"[Resume Processing Error] {file_name}: {e}")
-                    raise SomethingWentWrong(f"Error processing resume {file_name}: {e}")
+                    raise SomethingWentWrong(f"Something went wrong while processing resume {file_name}")
 
             if not resumes_data:
                 raise BadRequest("No valid resumes processed")
@@ -166,8 +166,8 @@ class AnalyzeResumeView(APIView):
         except SomethingWentWrong as e:
             raise e
         except Exception as e:
-            print(f"[Analyze Resume Error] {e}")
-            raise SomethingWentWrong(f"An error occurred while processing resumes - {e}")
+            print(f"[Analyze Resume Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while analyzing resumes")
 
 
 
@@ -217,8 +217,8 @@ class GroupResultsByAnalysisView(APIView):
                 status_code=status.HTTP_200_OK
             )
         except Exception as e:
-            print(f"[Group Results Error] {e}")
-            raise SomethingWentWrong(f"An error occurred while grouping results - {e}")
+            print(f"[Group Results Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while fetching grouped results")
 
 
 
@@ -279,8 +279,8 @@ class GetAnalysisByAnalysisUUIDView(APIView):
         except NotFound as e:
             raise e
         except Exception as e:
-            print(f"[Get Analysis By Analysis UUID Error] {e}")
-            raise SomethingWentWrong(f"An error occurred while getting analysis by analysis UUID - {e}")
+            print(f"[Get Analysis By Analysis UUID Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while fetching analysis")
 
 
 
@@ -327,7 +327,8 @@ class DeleteAllAnalysisResultsView(APIView):
         except NotFound as e:
             raise e
         except Exception as e:
-            raise SomethingWentWrong(f"Error while deleting all analysis results - {str(e)}")
+            print(f"[Delete All Analysis Results Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while deleting all analysis results")
 
 
 
@@ -382,7 +383,8 @@ class DeleteAnalysisGroupView(APIView):
         except PermissionDenied as e:
             raise e
         except Exception as e:
-            raise SomethingWentWrong(f"Error deleting group by analysis UUID - {str(e)}")
+            print(f"[Delete Analysis Group Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while deleting group of analysis")
 
 
 
@@ -435,4 +437,5 @@ class DeleteSingleAnalysisResultView(APIView):
         except PermissionDenied as e:
             raise e
         except Exception as e:
-            raise SomethingWentWrong(f"Error deleting analysis result by ID - {str(e)}")
+            print(f"[Delete Single Analysis Result Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while deleting analysis result by ID")

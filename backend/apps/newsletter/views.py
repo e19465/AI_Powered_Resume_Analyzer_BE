@@ -102,7 +102,7 @@ class NewsLetterSendSubscribeLinkView(APIView):
             raise e
         except Exception as e:
             print("Error in sending newsletter subscription email", e)
-            raise SomethingWentWrong(f"Error in sending newsletter subscription email - {e}")
+            raise SomethingWentWrong(f"Something went wrong while sending newsletter subscription email")
 
 
 
@@ -153,7 +153,8 @@ class NewsLetterSubscribeView(APIView):
         except BadRequest as e:
             raise e
         except Exception as e:
-            raise SomethingWentWrong(f"Error in subscribing to newsletter - {e}")
+            print(f"[Newsletter Subscribe Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while subscribing to newsletter")
       
     
 
@@ -184,7 +185,8 @@ class NewsLetterGetAllView(APIView):
         except PermissionDenied as e:
             raise e
         except Exception as e:
-            raise SomethingWentWrong(f"Error in getting all newsletter subscriptions - {e}")
+            print(f"[Newsletter Get All Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while fetching all newsletter subscriptions")
 
 
 
@@ -233,7 +235,8 @@ class NewsLetterSendUnsubscribeLinkView(APIView):
         except BadRequest as e:
             raise e
         except Exception as e:
-            raise SomethingWentWrong(f"Error in sending newsletter unsubscribe link - {e}")
+            print(f"[Newsletter Send Unsubscribe Link Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while sending newsletter unsubscribe link")
         
 
 
@@ -276,4 +279,5 @@ class NewsLetterUnsubscribeView(APIView):
         except PermissionDenied as e:
             raise e
         except Exception as e:
-            raise SomethingWentWrong(f"Error in unsubscribing from newsletter - {e}")
+            print(f"[Newsletter Unsubscribe Error] : {e}")
+            raise SomethingWentWrong(f"Something went wrong while unsubscribing from newsletter")

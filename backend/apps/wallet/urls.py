@@ -4,7 +4,8 @@ from .views import (
     ListPlansView, 
     GetSinglePlanView, 
     UpdatePlanView, 
-    DeletePlanView
+    DeletePlanView,
+    AvailabeCreditsAnalysisCountView,
 )
 ##############################################################################################
 
@@ -14,4 +15,5 @@ urlpatterns = [
     path('plans/single/<int:plan_id>/', GetSinglePlanView.as_view(), name='get-single-plan'),
     path('plans/update/<int:plan_id>/', UpdatePlanView.as_view(), name='update-plan'),
     path('plans/delete/<int:plan_id>/', DeletePlanView.as_view(), name='delete-plan'),
+    path('credits/available-count/', AvailabeCreditsAnalysisCountView.as_view(), name='available-credits-analysis-count'),
 ]
