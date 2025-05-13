@@ -33,8 +33,6 @@ Expected POST data:
     The user must be authenticated.
 """
 
-
-
 analizer_documentation = """
 🔄 POST Request Handler
 =====================
@@ -81,6 +79,11 @@ Status Codes:
 
 
 
+
+
+
+
+
 GroupResultsByAnalysisView_documentation = """
 📄 GroupResultsByAnalysisView
 -----------------------------
@@ -100,8 +103,6 @@ groups them based on the `analysis` UUID, and returns:
 - Aggregates results: counts and averages
 - Provides clean, grouped output
 """
-
-
 
 group_results_by_analysis_documentation = """
 -----------------------------------
@@ -156,6 +157,11 @@ Retrieves grouped analysis results for the current authenticated user.
 
 
 
+
+
+
+
+
 GetAnalysisByAnalysisUUIDView_documentation = """
 📄 GetAnalysisByAnalysisUUIDView
 ---------------------------------
@@ -177,8 +183,6 @@ This view fetches:
 - Combines resume details and job description into the final response.
 
 """
-
-
 
 get_analysis_by_analysis_uuid_documentation = """
 🛠️ Handle GET Request
@@ -248,6 +252,11 @@ Fetches all analysis results and related data for the given `analysis_uuid` that
 
 
 
+
+
+
+
+
 DeleteAllAnalysisResultsView_documentation = """
 🧹 DeleteAllAnalysisResultsView
 -----------------------------------
@@ -267,8 +276,6 @@ Permissions:
 HTTP Method:
 - DELETE
 """
-
-
 
 delete_all_analysis_results_documentation = """
 🛠️ Handle DELETE Request
@@ -302,6 +309,11 @@ Raises:
 
 
 
+
+
+
+
+
 DeleteAnalysisGroupView_documentation = """
 🧹 DeleteAnalysisGroupView
 -----------------------------------
@@ -322,8 +334,6 @@ Permissions:
 HTTP Method:
 - DELETE
 """
-
-
 
 delete_analysis_group_documentation = """
 🛠️ Handle DELETE Request
@@ -362,6 +372,11 @@ Raises:
 
 
 
+
+
+
+
+
 DeleteSingleAnalysisResultView_documentation = """
 🗑️ DeleteSingleAnalysisResultView
 ----------------------------------------
@@ -381,8 +396,6 @@ Permissions:
 HTTP Method:
 - DELETE
 """
-
-
 
 delete_single_analysis_result_documentation = """
 🛠️ Handle DELETE Request
@@ -411,4 +424,80 @@ Raises:
 - NotFound: If the AnalysisResult does not exist.
 - PermissionDenied: If the analysis result does not belong to the user.
 - ValidationError: If an unexpected error occurs during deletion.
+"""
+
+
+
+
+
+
+
+
+GetRecentAnalysisResultsView_class_documentation = """
+🎯 API View: GetRecentAnalysisResultsView
+
+This API endpoint retrieves the **most recent analysis results** associated
+with the authenticated user’s resumes. It returns grouped data by analysis UUID,
+showing each analysis' resume match details and scores.
+
+---
+🔍 **Key Features**:
+- Fetches results using optimized ORM methods: `select_related`, `only`, and prefetching.
+- Avoids N+1 query problems by batch fetching related titles.
+- Groups results by analysis UUID.
+- Supports limiting results via query parameter.
+
+🔒 **Permissions**: Authenticated user only
+
+📦 **Returns**: JSON response containing recent analysis metadata and resume scores.
+"""
+
+GetRecentAnalysisResultsView_get_documentation = """
+📥 GET: Retrieve recent analysis results for a user
+
+---
+🔧 **Query Parameters**:
+- `limit` (int, optional): Number of analysis groups to retrieve (default: 5)
+
+---
+🔁 **Flow**:
+1. Parse and validate `limit` from query params.
+2. Filter `AnalysisResult` records by the current user.
+3. Efficiently fetch only required fields with related `resume` and `job_description`.
+4. Get all `analysis` UUIDs from the results.
+5. Fetch `AnalysisTitles` in one batch query.
+6. Group results by analysis UUID.
+7. Format the final response with resume details and scores.
+
+---
+📤 **Returns**:
+A structured JSON response with the following format:
+
+```json
+{
+    "message": "Recent analysis results fetched successfully",
+    "data": [
+    {
+        "id": "analysis_result_id",
+        "analysis": "analysis_uuid",
+        "title": "Analysis Title",
+        "analysis_date": "YYYY-MM-DD",
+        "resumes": [
+        {
+            "id": resume_id,
+            "original_filename": "resume.pdf",
+            "file": "http://url/to/file.pdf",
+            "score": 85,
+            "is_best_match": true
+        }
+        ]
+    },
+    ...
+    ]
+}
+```
+
+---
+❌ **Raises**:
+- `SomethingWentWrong: 500`: If an unexpected error occurs during processing.
 """

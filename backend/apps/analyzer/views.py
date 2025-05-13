@@ -31,9 +31,10 @@ from .schemas import (
     delete_analysis_group_delete,
     delete_single_analysis_result_class,
     delete_single_analysis_result_delete,
+    get_recent_analysis_results_class,
+    get_recent_analysis_results_get
 )
 from .serializers import (
-    JobDescriptionSerializer, 
     ResumeSerializer, 
     AnalysisResultSerializer,
 )
@@ -435,7 +436,10 @@ class DeleteSingleAnalysisResultView(APIView):
 """
 7. API to get recent analysis results
 """
+@get_recent_analysis_results_class
 class GetRecentAnalysisResultsView(APIView):
+
+    @get_recent_analysis_results_get
     def get(self, request, *args, **kwargs):
         try:
             user = request.user
