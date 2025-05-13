@@ -151,6 +151,15 @@ get_recent_analysis_results_class = extend_schema(
 
 get_recent_analysis_results_get = extend_schema(
     description=GetRecentAnalysisResultsView_get_documentation,
+    parameters=[
+        OpenApiParameter(
+            name='limit',
+            type=OpenApiTypes.INT,
+            location=OpenApiParameter.QUERY,
+            description='Limit the number of results (Can be provided | default 5)',
+            required=False
+        )
+    ],
 )
 
 
