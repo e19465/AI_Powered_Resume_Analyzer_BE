@@ -4,13 +4,15 @@ from django.contrib.auth import get_user_model
 from utils.api_response import ApiResponse
 from rest_framework import status
 from .models import NewsLetter
-from utils.custom_exceptions import BadRequest
+from utils.custom_exceptions import (
+    BadRequest,
+    SomethingWentWrong
+)
 from .serializers import (
     NewsLetterSerializer,
     ValidateEmailSerializer
 )
 from rest_framework.exceptions import (
-    ValidationError, 
     NotFound, 
     PermissionDenied
 )
@@ -100,7 +102,7 @@ class NewsLetterSendSubscribeLinkView(APIView):
             raise e
         except Exception as e:
             print("Error in sending newsletter subscription email", e)
-            raise ValidationError(e)
+            raise SomethingWentWrong(f"Error in sending newsletter subscription email - {e}")
 
 
 
@@ -151,7 +153,7 @@ class NewsLetterSubscribeView(APIView):
         except BadRequest as e:
             raise e
         except Exception as e:
-            raise ValidationError(e)
+            raise SomethingWentWrong(f"Error in subscribing to newsletter - {e}")
       
     
 
@@ -182,7 +184,7 @@ class NewsLetterGetAllView(APIView):
         except PermissionDenied as e:
             raise e
         except Exception as e:
-            raise ValidationError(e)
+            raise SomethingWentWrong(f"Error in getting all newsletter subscriptions - {e}")
 
 
 
@@ -231,7 +233,7 @@ class NewsLetterSendUnsubscribeLinkView(APIView):
         except BadRequest as e:
             raise e
         except Exception as e:
-            raise ValidationError(e)
+            raise SomethingWentWrong(f"Error in sending newsletter unsubscribe link - {e}")
         
 
 
@@ -274,4 +276,4 @@ class NewsLetterUnsubscribeView(APIView):
         except PermissionDenied as e:
             raise e
         except Exception as e:
-            raise ValidationError(e)
+            raise SomethingWentWrong(f"Error in unsubscribing from newsletter - {e}")

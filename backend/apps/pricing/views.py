@@ -3,7 +3,6 @@ from rest_framework import status
 from .models import PricingTier
 from .serializers import PricingTierSerializer
 from rest_framework.exceptions import (
-    ValidationError, 
     NotFound, 
     PermissionDenied
 )
@@ -12,7 +11,10 @@ from rest_framework.permissions import (
     IsAdminUser
 )
 from utils.api_response import ApiResponse
-from utils.custom_exceptions import BadRequest
+from utils.custom_exceptions import (
+    BadRequest,
+    SomethingWentWrong
+)
 from .schemas import (
     get_all_pricing_class,
     get_all_pricing_get,
@@ -54,7 +56,7 @@ class PricingTierCreateAPIView(APIView):
             raise e
         except Exception as e:
             print("An error occurred:", str(e))
-            raise ValidationError(str(e))
+            raise SomethingWentWrong(f"Error in creating pricing tier - {e}")
 
 
 
@@ -76,7 +78,7 @@ class PricingTierListAPIView(APIView):
                     status_code=status.HTTP_200_OK
                 )
         except Exception as e:
-            raise ValidationError(str(e))
+            raise SomethingWentWrong(f"Error in getting all pricing tiers - {e}")
 
 
 
@@ -101,7 +103,7 @@ class PricingTierDetailAPIView(APIView):
         except PricingTier.DoesNotExist:
             raise NotFound(detail="Pricing tier not found")
         except Exception as e:
-            raise ValidationError(str(e))
+            raise SomethingWentWrong(f"Error in getting pricing tier - {e}")
 
 
 
@@ -131,7 +133,7 @@ class PricingTierUpdateAPIView(APIView):
         except BadRequest as e:
             raise e
         except Exception as e:
-            raise ValidationError(str(e))
+            raise SomethingWentWrong(f"Error in updating pricing tier - {e}")
 
 
 
@@ -155,4 +157,4 @@ class PricingTierDeleteAPIView(APIView):
         except PricingTier.DoesNotExist:
             raise NotFound(detail="Pricing tier not found")
         except Exception as e:
-            raise ValidationError(str(e))
+            raise SomethingWentWrong(f"Error in deleting pricing tier - {e}")

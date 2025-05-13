@@ -40,6 +40,7 @@ DOMAIN = os.environ.get('SITE_URL')
 SITE_NAME = os.environ.get('SITE_NAME', 'Resume Analyzer')
 SITE_URL = os.environ.get('SITE_URL', '')
 EMAIL_DOMAIN = os.environ.get('EMAIL_DOMAIN')
+PRICE_PER_RESUME = float(os.environ.get('PRICE_PER_RESUME', 0))
 
 # Application definition
 

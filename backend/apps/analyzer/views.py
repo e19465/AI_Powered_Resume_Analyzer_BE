@@ -5,7 +5,6 @@ from rest_framework.parsers import MultiPartParser
 from utils.deepseek import ResumeAnalyzer
 from django.db.models import Count, Avg, Max
 from rest_framework.exceptions import (
-    ValidationError, 
     NotFound, 
     PermissionDenied
 )
@@ -40,7 +39,10 @@ from .serializers import (
 )
 from django.db import transaction
 from utils.api_response import ApiResponse
-from utils.custom_exceptions import BadRequest
+from utils.custom_exceptions import (
+    BadRequest, 
+    SomethingWentWrong
+)
 from utils.constants import RESUME_FOLDER
 ##############################################################################################
 
@@ -78,7 +80,7 @@ class AnalyzeResumeView(APIView):
                     file_url = upload_file(file, RESUME_FOLDER)
 
                     if not file_url:
-                        raise ValidationError("Error uploading file to Cloudinary")
+                        raise SomethingWentWrong("Error uploading file to Cloudinary")
                     
 
                     resume = Resume(user=request.user, file=file_url, original_filename=file_name)
@@ -92,7 +94,7 @@ class AnalyzeResumeView(APIView):
                         })
                 except Exception as e:
                     print(f"[Resume Processing Error] {file_name}: {e}")
-                    raise ValidationError(f"Error processing resume {file_name}: {e}")
+                    raise SomethingWentWrong(f"Error processing resume {file_name}: {e}")
 
             if not resumes_data:
                 raise BadRequest("No valid resumes processed")
@@ -111,7 +113,7 @@ class AnalyzeResumeView(APIView):
             analysis_uuid = uuid.uuid4()
 
             if not results or "analyses" not in results:
-                raise ValidationError("Error analyzing resumes: Invalid analysis result.")
+                raise SomethingWentWrong("Error analyzing resumes: Invalid analysis result.")
 
             # Prepare a list of AnalysisResult objects to save in bulk
             analysis_results = [
@@ -161,11 +163,11 @@ class AnalyzeResumeView(APIView):
         
         except BadRequest as e:
             raise e
-        except ValidationError as e:
+        except SomethingWentWrong as e:
             raise e
         except Exception as e:
             print(f"[Analyze Resume Error] {e}")
-            raise ValidationError(f"An error occurred while processing resumes - {e}")
+            raise SomethingWentWrong(f"An error occurred while processing resumes - {e}")
 
 
 
@@ -216,7 +218,7 @@ class GroupResultsByAnalysisView(APIView):
             )
         except Exception as e:
             print(f"[Group Results Error] {e}")
-            raise ValidationError(f"An error occurred while grouping results - {e}")
+            raise SomethingWentWrong(f"An error occurred while grouping results - {e}")
 
 
 
@@ -278,7 +280,7 @@ class GetAnalysisByAnalysisUUIDView(APIView):
             raise e
         except Exception as e:
             print(f"[Get Analysis By Analysis UUID Error] {e}")
-            raise ValidationError(f"An error occurred while getting analysis by analysis UUID - {e}")
+            raise SomethingWentWrong(f"An error occurred while getting analysis by analysis UUID - {e}")
 
 
 
@@ -325,7 +327,7 @@ class DeleteAllAnalysisResultsView(APIView):
         except NotFound as e:
             raise e
         except Exception as e:
-            raise ValidationError(f"Error while deleting all analysis results - {str(e)}")
+            raise SomethingWentWrong(f"Error while deleting all analysis results - {str(e)}")
 
 
 
@@ -380,7 +382,7 @@ class DeleteAnalysisGroupView(APIView):
         except PermissionDenied as e:
             raise e
         except Exception as e:
-            raise ValidationError(f"Error deleting group by analysis UUID - {str(e)}")
+            raise SomethingWentWrong(f"Error deleting group by analysis UUID - {str(e)}")
 
 
 
@@ -433,4 +435,4 @@ class DeleteSingleAnalysisResultView(APIView):
         except PermissionDenied as e:
             raise e
         except Exception as e:
-            raise ValidationError(f"Error deleting analysis result by ID - {str(e)}")
+            raise SomethingWentWrong(f"Error deleting analysis result by ID - {str(e)}")

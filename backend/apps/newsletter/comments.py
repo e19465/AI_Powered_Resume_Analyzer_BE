@@ -39,11 +39,11 @@ Handles the subscription flow:
 **Response:**
 - 200 OK: Email sent or already subscribed.
 - 400 Bad Request: Missing or invalid email.
-- 422 ValidationError: Any internal error.
+- 500 SomethingWentWrong: Any internal error.
 
 **Raises:**
 - `BadRequest`: If email is missing or invalid.
-- `ValidationError`: For other unexpected errors.
+- `SomethingWentWrong`: For other unexpected errors.
 """
 
 

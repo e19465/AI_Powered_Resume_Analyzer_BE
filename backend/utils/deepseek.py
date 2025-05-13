@@ -5,7 +5,7 @@ import PyPDF2
 import docx2txt
 import mimetypes
 from io import BytesIO
-from rest_framework.exceptions import ValidationError
+from utils.custom_exceptions import SomethingWentWrong
 from .shared import get_ai_response
 ##############################################################################################
 
@@ -164,16 +164,16 @@ class ResumeAnalyzer:
                 text = "\n".join([page.extract_text() for page in reader.pages])
                 return text
             except Exception as e:
-                raise Exception(f"Error reading PDF - {e}")
+                raise SomethingWentWrong(f"Error reading PDF - {e}")
         
         elif file_type in ['application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']:
             try:
                 return docx2txt.process(BytesIO(file.read()))
             except Exception as e:
-                raise Exception(f"Error reading DOCX - {e}")
+                raise SomethingWentWrong(f"Error reading DOCX - {e}")
         
         else:
-            raise Exception("Unsupported file type")
+            raise SomethingWentWrong("Unsupported file type")
 
     def analyze_resume(self, resume_text, job_description):
         """
@@ -223,10 +223,10 @@ class ResumeAnalyzer:
 
             return cleaned_content
         except json.JSONDecodeError as e:
-            raise ValidationError(f"Invalid JSON response: {e}")
+            raise SomethingWentWrong(f"Error analyzing resume: {e}")
         except Exception as e:
             print(f"Error analyzing resume: {e}")
-            raise Exception(f"Error analyzing resume: {e}")
+            raise SomethingWentWrong(f"Error analyzing resume: {e}")
 
     def compare_multiple_resumes(self, resumes_data, job_description):
         analyses = []
@@ -244,7 +244,7 @@ class ResumeAnalyzer:
                     best_resume = resume['id']
             
             except Exception as e:
-                raise Exception(f"Error processing resume {resume['id']}: {e}")
+                raise SomethingWentWrong(f"Error processing resume {resume['id']}: {e}")
         
         return {
             "analyses": analyses,
