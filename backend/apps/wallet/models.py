@@ -31,6 +31,7 @@ class Plan(models.Model):
     free_credits = models.IntegerField(default=0)
     analyses_per_month = models.IntegerField(default=0)
     price_per_month = models.FloatField(default=0)
+    max_files = models.IntegerField(default=0)
     
     def __str__(self):
         return self.name

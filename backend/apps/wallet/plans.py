@@ -8,21 +8,24 @@ def create_default_plans(sender, **kwargs):
     plans = [
         {
             "name": settings.FREE_PLAN_NAME,
-            "free_credits": float(settings.FREE_CREDITS_REGISTRATION or 0),
-            "analyses_per_month": int(settings.FREE_TIER_MONTHLY_ANALYSES or 0),
-            "price_per_month": float(settings.FREE_TIER_MONTHLY_PRICE or 0),
+            "free_credits": settings.FREE_CREDITS_REGISTRATION,
+            "analyses_per_month": settings.FREE_TIER_MONTHLY_ANALYSES,
+            "price_per_month": settings.FREE_TIER_MONTHLY_PRICE,
+            "max_files": settings.MAX_FILES_FREE,
         },
         {
             "name": settings.PRO_PLAN_NAME,
             "free_credits": 0,
-            "analyses_per_month": int(settings.PRO_TIER_MONTHLY_ANALYSES or 0),
-            "price_per_month": float(settings.PRO_TIER_MONTHLY_PRICE or 0),
+            "analyses_per_month": settings.PRO_TIER_MONTHLY_ANALYSES,
+            "price_per_month": settings.PRO_TIER_MONTHLY_PRICE,
+            "max_files": settings.MAX_FILES_PRO,
         },
         {
             "name": settings.ENTERPRISE_PLAN_NAME,
             "free_credits": 0,
-            "analyses_per_month": int(settings.ENTERPRISE_TIER_MONTHLY_ANALYSES or 0),
-            "price_per_month": float(settings.ENTERPRISE_TIER_MONTHLY_PRICE or 0),
+            "analyses_per_month": settings.ENTERPRISE_TIER_MONTHLY_ANALYSES,
+            "price_per_month": settings.ENTERPRISE_TIER_MONTHLY_PRICE,
+            "max_files": settings.MAX_FILES_ENTERPRISE,
         },
     ]
 
