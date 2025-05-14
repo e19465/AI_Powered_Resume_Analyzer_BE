@@ -30,5 +30,5 @@ class PlanAdmin(admin.ModelAdmin):
 
 @admin.register(UserPlanProfile)
 class UserPlanProfileAdmin(admin.ModelAdmin):
-    readonly_fields = ['id', 'user', 'plan', 'plan_start', 'plan_end']
+    readonly_fields = ['id', 'user', 'plan_start', 'plan_end']
     fields = [field.name for field in UserPlanProfile._meta.fields]
