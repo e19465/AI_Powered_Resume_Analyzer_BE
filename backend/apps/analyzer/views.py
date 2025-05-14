@@ -42,10 +42,17 @@ from django.db import transaction
 from utils.api_response import ApiResponse
 from utils.custom_exceptions import (
     BadRequest, 
-    SomethingWentWrong
+    SomethingWentWrong,
+    InsufficientCredits
 )
 from collections import defaultdict
 from utils.constants import RESUME_FOLDER
+from helpers.credits import (
+    can_deduct_credits, 
+    deduct_credits, 
+    check_file_count_with_user_plan
+)
+from django.conf import settings
 ##############################################################################################
 
 
@@ -60,14 +67,23 @@ class AnalyzeResumeView(APIView):
     @analyzer_post
     def post(self, request, *args, **kwargs):
         try:
+            request_user = request.user
+
+
             # Retrieve job description and resumes from request
             job_description_text = request.POST.get("job_description")
             resume_files = request.FILES.getlist("resumes") or []
             title = request.POST.get("title")
 
+            # check if the user has enough credits to deduct
+            can_deduct_credits(request_user, settings.PRICE_PER_RESUME)
+
+            # check if the user has reached the maximum number of files for their plan
+            check_file_count_with_user_plan(request_user, len(resume_files))
+
             # Save job description to the database
             job_desc = JobDescription.objects.create(
-                user=request.user,
+                user=request_user,
                 text=job_description_text
             )
 
@@ -85,7 +101,7 @@ class AnalyzeResumeView(APIView):
                         raise SomethingWentWrong("Error uploading file to Cloudinary")
                     
 
-                    resume = Resume(user=request.user, file=file_url, original_filename=file_name)
+                    resume = Resume(user=request_user, file=file_url, original_filename=file_name)
                     resume_instances.append(resume)
 
                     # Extract text from resume
@@ -156,6 +172,17 @@ class AnalyzeResumeView(APIView):
                 "best_match": results["best_match"]
             }
 
+            try:
+                # deduct credits from the user's account
+                resume_count = len(resume_files)
+                deduct_credits(
+                    request_user, 
+                    resume_count * settings.PRICE_PER_RESUME,
+                    description=f"Deducted {resume_count} * {settings.PRICE_PER_RESUME} credits for resume analysis"
+                )
+            except Exception as e:
+                print(f"[Deduct Credits Error] : {e}")
+
             # Return the response with results and analysis
             return ApiResponse.success(
                 message="Analysis results processed successfully", 
@@ -163,6 +190,8 @@ class AnalyzeResumeView(APIView):
                 status_code=status.HTTP_201_CREATED
             )
         
+        except InsufficientCredits as e:
+            raise e
         except BadRequest as e:
             raise e
         except SomethingWentWrong as e:

@@ -17,9 +17,10 @@ def assign_default_plan_and_credits(sender, instance, created, **kwargs):
         free_plan, _ = Plan.objects.get_or_create(
             name='FREE',
             defaults={
-                'free_credits': int(settings.FREE_CREDITS_REGISTRATION or 0),
-                'analyses_per_month': int(settings.FREE_TIER_MONTHLY_ANALYSES or 0),
-                'price_per_month': float(settings.FREE_TIER_MONTHLY_PRICE or 0),
+                'free_credits': settings.FREE_CREDITS_REGISTRATION,
+                'analyses_per_month': settings.FREE_TIER_MONTHLY_ANALYSES,
+                'price_per_month': settings.FREE_TIER_MONTHLY_PRICE,
+                'max_files': settings.MAX_FILES_FREE,
             }
         )
 
@@ -27,5 +28,5 @@ def assign_default_plan_and_credits(sender, instance, created, **kwargs):
 
         CreditAccount.objects.get_or_create(
             user=instance,
-            defaults={'credits': int(settings.FREE_CREDITS_REGISTRATION or 0)}
+            defaults={'credits': settings.FREE_CREDITS_REGISTRATION}
         )
