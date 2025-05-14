@@ -8,7 +8,7 @@ def create_default_plans(sender, **kwargs):
     plans = [
         {
             "name": settings.FREE_PLAN_NAME,
-            "free_credits": int(settings.FREE_CREDITS_REGISTRATION or 0),
+            "free_credits": float(settings.FREE_CREDITS_REGISTRATION or 0),
             "analyses_per_month": int(settings.FREE_TIER_MONTHLY_ANALYSES or 0),
             "price_per_month": float(settings.FREE_TIER_MONTHLY_PRICE or 0),
         },

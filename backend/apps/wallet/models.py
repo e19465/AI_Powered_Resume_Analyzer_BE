@@ -6,7 +6,7 @@ User = get_user_model()
 
 class CreditAccount(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='credit_account')
-    credits = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    credits = models.FloatField(default=0)
 
     def __str__(self):
         return f"{self.user.email} - {self.credits}"
@@ -15,7 +15,7 @@ class CreditAccount(models.Model):
 
 class CreditTransaction(models.Model):
     account = models.ForeignKey(CreditAccount, on_delete=models.CASCADE, related_name='transactions')
-    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    amount = models.FloatField(default=0)
     type = models.CharField(max_length=20, choices=[('ADD', 'Add'), ('DEDUCT', 'Deduct')])
     timestamp = models.DateTimeField(auto_now_add=True)
     description = models.TextField(blank=True, null=True)
@@ -30,7 +30,7 @@ class Plan(models.Model):
     name = models.CharField(max_length=20, choices=PLAN_CHOICES, unique=True)
     free_credits = models.IntegerField(default=0)
     analyses_per_month = models.IntegerField(default=0)
-    price_per_month = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    price_per_month = models.FloatField(default=0)
     
     def __str__(self):
         return self.name
