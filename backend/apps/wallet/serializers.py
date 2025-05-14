@@ -14,7 +14,8 @@ class CreditAccountSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CreditAccount
-        fields = ['user', 'credits']
+        fields = "__all__"
+        read_only_fields = ['user']
 
 
 class CreditTransactionSerializer(serializers.ModelSerializer):
@@ -27,14 +28,14 @@ class CreditTransactionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CreditTransaction
-        fields = ['id', 'account', 'account_id', 'amount', 'type', 'timestamp', 'description']
+        fields = "__all__"
         read_only_fields = ['id', 'timestamp']
 
 
 class PlanSerializer(serializers.ModelSerializer):
     class Meta:
         model = Plan
-        fields = ['id', 'name', 'analyses_per_month', 'price_per_month']
+        fields = "__all__"
 
 
 class UserPlanProfileSerializer(serializers.ModelSerializer):
@@ -48,5 +49,5 @@ class UserPlanProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserPlanProfile
-        fields = ['user', 'plan', 'plan_id', 'plan_start', 'plan_end']
+        fields = "__all__"
         read_only_fields = ['user', 'plan', 'plan_start', 'plan_end']
