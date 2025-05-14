@@ -14,4 +14,8 @@ class SomethingWentWrong(APIException):
     default_code = "something_went_wrong"
 
 
+class InsufficientCredits(APIException):
+    status_code = status.HTTP_402_PAYMENT_REQUIRED
+    default_detail = "Insufficient credits."
+    default_code = "insufficient_credits"
 

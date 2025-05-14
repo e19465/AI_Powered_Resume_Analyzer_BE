@@ -21,7 +21,7 @@ class CreditTransaction(models.Model):
     description = models.TextField(blank=True, null=True)
 
     def __str__(self):
-        return f"{self.account.user.username} - {self.amount} - {self.type}"
+        return f"{self.account.user.email} - {self.amount} - {self.type}"
 
 
 
