@@ -47,7 +47,11 @@ from utils.custom_exceptions import (
 )
 from collections import defaultdict
 from utils.constants import RESUME_FOLDER
-from helpers.credits import can_deduct_credits, deduct_credits
+from helpers.credits import (
+    can_deduct_credits, 
+    deduct_credits, 
+    check_file_count_with_user_plan
+)
 from django.conf import settings
 ##############################################################################################
 
@@ -65,13 +69,17 @@ class AnalyzeResumeView(APIView):
         try:
             request_user = request.user
 
-            # check if the user has enough credits to deduct
-            can_deduct_credits(request_user, settings.PRICE_PER_RESUME)
 
             # Retrieve job description and resumes from request
             job_description_text = request.POST.get("job_description")
             resume_files = request.FILES.getlist("resumes") or []
             title = request.POST.get("title")
+
+            # check if the user has enough credits to deduct
+            can_deduct_credits(request_user, settings.PRICE_PER_RESUME)
+
+            # check if the user has reached the maximum number of files for their plan
+            check_file_count_with_user_plan(request_user, len(resume_files))
 
             # Save job description to the database
             job_desc = JobDescription.objects.create(

@@ -1,5 +1,13 @@
-from wallet.models import CreditAccount, CreditTransaction
-from utils.custom_exceptions import InsufficientCredits, SomethingWentWrong, BadRequest
+from wallet.models import (
+    CreditAccount, 
+    CreditTransaction, 
+    UserPlanProfile, 
+    Plan
+)
+from utils.custom_exceptions import (
+    InsufficientCredits, 
+    SomethingWentWrong, BadRequest
+)
 from django.conf import settings
 ##############################################################################################
 
@@ -163,3 +171,47 @@ def add_credits(user, amount, description="Added credits"):
     except Exception as e:
         print(f"[Add Credits Error] : {e}")
         raise SomethingWentWrong("Something went wrong while adding credits")
+
+
+
+"""
+5. Function to check the file count with the user's plan
+"""
+def check_file_count_with_user_plan(user, files_count):
+    """
+    Checks the file count with the user's plan.
+    :param user: User instance
+    :param files_count: int
+    :return: bool
+    """
+    try:
+        free_plan, _ = Plan.objects.get_or_create(
+            name='FREE',
+            defaults={
+                'free_credits': settings.FREE_CREDITS_REGISTRATION,
+                'analyses_per_month': settings.FREE_TIER_MONTHLY_ANALYSES,
+                'price_per_month': settings.FREE_TIER_MONTHLY_PRICE,
+                'max_files': settings.MAX_FILES_FREE,
+            }
+        )
+
+        # get the user's plan
+        plan_profile, _ = UserPlanProfile.objects.get_or_create(
+            user=user,
+            defaults={'plan': free_plan}
+        )
+
+        # check if the file count is less than the plan's max files
+        if files_count < plan_profile.plan.max_files:
+            return True
+        else:
+            raise BadRequest("You have reached the maximum number of files for your plan.")
+    except BadRequest as e:
+        raise e
+    except SomethingWentWrong as e:
+        raise e
+    except Exception as e:
+        print(f"[Check File Count With User Plan Error] : {e}")
+        raise SomethingWentWrong("Something went wrong while checking the file count with the user's plan")
+
+
