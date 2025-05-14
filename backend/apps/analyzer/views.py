@@ -384,22 +384,25 @@ class DeleteAnalysisGroupView(APIView):
                 raise PermissionDenied("You do not have permission to delete this analysis group.")
 
             # Collect IDs before deleting results
-            resume_ids = list(results.values_list('resume_id', flat=True))
-            job_ids = list(results.values_list('job_description_id', flat=True))
-            title_ids = list(results.values_list('title_id', flat=True))
+            resume_ids = list(results.values_list('resume_id', flat=True).distinct())
+            resume_files = list(Resume.objects.filter(id__in=resume_ids).values_list('file', flat=True).distinct())
+            job_ids = list(results.values_list('job_description_id', flat=True).distinct())
+            title_ids = list(results.values_list('title_id', flat=True).distinct())
 
-            # Collect the URLs of the associated files for deletion
-            resume_files = list(Resume.objects.filter(id__in=resume_ids).values_list('file', flat=True))
             
+            print("[Delete Analysis Group] : Deleting analysis results, resumes, job descriptions, and analysis titles")
+            print("Deleting Resume Ids: ", resume_ids)
+            print("Deleting Job Ids: ", job_ids)
+            print("Deleting Title Ids: ", title_ids)
+            print("Deleting Resume Files: ", resume_files)
+
             with transaction.atomic():
                 results.delete()
                 Resume.objects.filter(id__in=resume_ids, user=user).delete()
                 JobDescription.objects.filter(id__in=job_ids, user=user).delete()
                 AnalysisTitles.objects.filter(id__in=title_ids).delete()
-
-            if resume_files:
-                # delete_multiple_files_by_urls(resume_files, folder_name=RESUME_FOLDER)
-                delete_files_from_aws(resume_files)
+                if resume_files:
+                    delete_files_from_aws(resume_files)
 
             # return Response
             return ApiResponse.success(
