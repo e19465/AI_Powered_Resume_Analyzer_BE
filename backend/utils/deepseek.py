@@ -9,6 +9,9 @@ from .shared import get_ai_response
 ##############################################################################################
 
 
+"""
+function: Normalize keys in the parsed JSON and ensure the output has specific structure.
+"""
 def normalize_keys(parsed_json):
     """
     Normalize keys in the parsed JSON and ensure the output has specific structure.
@@ -49,6 +52,9 @@ def normalize_keys(parsed_json):
     return result
 
 
+"""
+function: Sanitize AI response content from OpenAI
+"""
 def sanitize_ai_response_content(response_content):
     """
     Cleans AI-generated content and attempts to convert it into a valid JSON object.
@@ -63,9 +69,12 @@ def sanitize_ai_response_content(response_content):
        - Fix malformed list strings like: ["str1 → ["str1"]
        - Ensure list items are quoted
        - Close unclosed brackets and braces
+       - Wrap in outer {} if missing
+       - Quote unquoted object keys
     4. Attempt to parse again using json.loads or ast.literal_eval
     5. If all succeeds, normalize and return
     """
+
     # Step 1: Remove markdown-style code fencing
     content = response_content.strip()
     if content.startswith("```json") and content.endswith("```"):
@@ -89,21 +98,27 @@ def sanitize_ai_response_content(response_content):
     content = re.sub(r'\[\s*"([^"]+?)\s*(?<!")\]', r'["\1"]', content)
 
     # Issue Fix: Remove extra commas or unbalanced array items:
-    # Fix malformed lists:
-    #  - ["something", "something" ----> ["something", "something"]
-    #  - ["Something", "something", " ----> ["something", "something"]
-    #  - ["Something", "something ----> ["something", "something"]
-    content = re.sub(r'(\[\s*)(".*?")(\s*,\s*")', r'\1\2\3', content)  # fixing trailing commas
-    content = re.sub(r'(\[\s*")([^"]+)(?=\s*,)', r'\1\2', content)  # removing trailing commas within list
-    content = re.sub(r'(\[\s*"[^"]*")(\s*,)', r'\1\2', content)  # fixing last item in list
-    content = re.sub(r'(\[\s*")([^"]+)(?=\s*,\s*")', r'\1\2', content)  # removing extra commas
+    content = re.sub(r'(\[\s*)(".*?")(\s*,\s*")', r'\1\2\3', content)
+    content = re.sub(r'(\[\s*")([^"]+)(?=\s*,)', r'\1\2', content)
+    content = re.sub(r'(\[\s*"[^"]*")(\s*,)', r'\1\2', content)
+    content = re.sub(r'(\[\s*")([^"]+)(?=\s*,\s*")', r'\1\2', content)
 
-    # Additional fixes for malformed lists, where items were missing closing brackets or quotes
-    content = re.sub(r'(\[\s*"[^"]+?)\s*(?=\])', r'\1"]', content)  # fix: ["str1 → ["str1"]
-    content = re.sub(r'\[\s*([^\[\]]*?)\s*(?=\])', r'["\1"]', content)  # fixing empty or unquoted items
+    # Additional fixes for malformed lists
+    content = re.sub(r'(\[\s*"[^"]+?)\s*(?=\])', r'\1"]', content)
+    content = re.sub(r'\[\s*([^\[\]]*?)\s*(?=\])', r'["\1"]', content)
 
     # Remove trailing commas before closing brackets/braces
     content = re.sub(r",\s*([\]}])", r"\1", content)
+
+    # ✅ ADDED FIX: Quote unquoted object keys (e.g., {name: "John"} → {"name": "John"})
+    # Fixes unquoted keys in object-like dictionaries
+    content = re.sub(r'(?<!")(\b[a-zA-Z_][a-zA-Z0-9_]*\b)(?=\s*:)', r'"\1"', content)
+
+    # ✅ ADDED FIX: Wrap in outer {} if not already a valid object
+    # Fixes missing top-level object braces
+    trimmed = content.strip()
+    if not (trimmed.startswith("{") and trimmed.endswith("}")):
+        content = f"{{{trimmed}}}"
 
     # Best-effort fix: Quote unquoted list items (e.g., [item1, item2] → ["item1", "item2"])
     def fix_unquoted_list_items(match):
@@ -152,6 +167,9 @@ def sanitize_ai_response_content(response_content):
 
 
 
+"""
+Class to analyze a resume against a job description
+"""
 class ResumeAnalyzer:
     def extract_text(self, file):
         file_type, _ = mimetypes.guess_type(file.name)

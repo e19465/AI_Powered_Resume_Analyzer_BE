@@ -300,10 +300,14 @@ class DeleteAllAnalysisResultsView(APIView):
             # Now delete the AnalysisResults, Resumes, and JobDescriptions
             job_ids = list(results.values_list('job_description_id', flat=True))
 
+            # Get all analysis UUIDs
+            analysis_uuids = list(results.values_list('analysis', flat=True))
+
             with transaction.atomic():
                 results.delete()
                 resumes.delete()
                 JobDescription.objects.filter(id__in=job_ids, user=user).delete()
+                AnalysisTitles.objects.filter(analysis__in=analysis_uuids).delete()
             
             # Delete the files first (Cloudinary deletion)
             if file_urls:
@@ -358,6 +362,7 @@ class DeleteAnalysisGroupView(APIView):
                 results.delete()
                 Resume.objects.filter(id__in=resume_ids, user=user).delete()
                 JobDescription.objects.filter(id__in=job_ids, user=user).delete()
+                AnalysisTitles.objects.filter(analysis=analysis_uuid).delete()
 
             if resume_files:
                 delete_multiple_files_by_urls(resume_files, folder_name=RESUME_FOLDER)
