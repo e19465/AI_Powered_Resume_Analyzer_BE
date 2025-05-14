@@ -246,6 +246,14 @@ class ResumeAnalyzer:
             raise Exception(f"Error analyzing resume: {e}")
 
     def compare_multiple_resumes(self, resumes_data, job_description):
+        """
+        Compare multiple resumes against a job description and return the best match.
+        Args:
+            resumes_data: A list of dictionaries containing resume data
+            job_description: The job description to compare the resumes against
+        Returns:
+            A dictionary containing the analyses and the best match
+        """
         analyses = []
         best_score = -1
         best_resume = None
