@@ -30,6 +30,8 @@ def upload_file(file, folder_name):
         print(f"Error uploading file to Cloudinary: {e}")
         raise e
 
+
+
 def delete_multiple_files_by_urls(urls, folder_name):
     configure_cloudinary()
     try:
@@ -42,10 +44,13 @@ def delete_multiple_files_by_urls(urls, folder_name):
             # The public_id is the second last segment (before file extension)
             public_id_with_extension = path_segments[-1]
             public_uuid = public_id_with_extension.split('.')[0]  # Remove the file extension
-            public_id = f"{folder_name}/{public_uuid}"
+            # public_id = f"{folder_name}/{public_uuid}"
+            public_id = public_uuid
             public_ids.append(public_id)
+        print("Public IDs: ", public_ids)
         # Delete all files in a single API call
-        cloudinary.api.delete_resources(public_ids)
+        response = cloudinary.api.delete_resources(public_ids, resource_type="raw")
+        print("Response: ", response)
         return True
 
     except Exception as e:

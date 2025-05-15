@@ -202,7 +202,7 @@ def check_file_count_with_user_plan(user, files_count):
         )
 
         # check if the file count is less than the plan's max files
-        if files_count < plan_profile.plan.max_files:
+        if files_count <= plan_profile.plan.max_files:
             return True
         else:
             raise BadRequest("You have reached the maximum number of files for your plan.")

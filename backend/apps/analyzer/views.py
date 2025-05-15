@@ -1,9 +1,12 @@
 import uuid
+from collections import defaultdict
 from rest_framework.views import APIView
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser
 from utils.deepseek import ResumeAnalyzer
-from django.db.models import Count, Avg, Max
+from django.db.models import Count, Avg, Max, OuterRef, Subquery
+from django.db import transaction
+from django.conf import settings
 from rest_framework.exceptions import (
     NotFound, 
     PermissionDenied
@@ -13,10 +16,6 @@ from .models import (
     Resume, 
     AnalysisResult, 
     AnalysisTitles
-)
-from utils.cloudinary import (
-    upload_file, 
-    delete_multiple_files_by_urls
 )
 from .schemas import (
     analyzer_class,
@@ -35,24 +34,23 @@ from .schemas import (
     get_recent_analysis_results_get
 )
 from .serializers import (
-    ResumeSerializer, 
     AnalysisResultSerializer,
 )
-from django.db import transaction
 from utils.api_response import ApiResponse
 from utils.custom_exceptions import (
     BadRequest, 
     SomethingWentWrong,
     InsufficientCredits
 )
-from collections import defaultdict
-from utils.constants import RESUME_FOLDER
+from utils.shared import (
+    upload_file_to_aws_return_url,
+    delete_files_from_aws
+)
 from helpers.credits import (
     can_deduct_credits, 
     deduct_credits, 
     check_file_count_with_user_plan
 )
-from django.conf import settings
 ##############################################################################################
 
 
@@ -69,11 +67,13 @@ class AnalyzeResumeView(APIView):
         try:
             request_user = request.user
 
-
             # Retrieve job description and resumes from request
             job_description_text = request.POST.get("job_description")
             resume_files = request.FILES.getlist("resumes") or []
             title = request.POST.get("title")
+
+            if not title or not job_description_text:
+                raise BadRequest("Title and job description are required")
 
             # check if the user has enough credits to deduct
             can_deduct_credits(request_user, settings.PRICE_PER_RESUME)
@@ -87,20 +87,31 @@ class AnalyzeResumeView(APIView):
                 text=job_description_text
             )
 
+            analysis_title = AnalysisTitles.objects.create(
+                text=title
+            )
+
             analyzer = ResumeAnalyzer()
             resumes_data = []
             resume_instances = []
+            file_urls = []
 
             for file in resume_files:
                 file_name = file.name if file.name else "untitled"
+                file_url = None
                 try:
                     # Upload the file and create Resume object
-                    file_url = upload_file(file, RESUME_FOLDER)
+                    # file_url = upload_file(file, RESUME_FOLDER)
+                    file_url = upload_file_to_aws_return_url(file, request_user.id)
 
+                    # delete the job description and analysis title if the file is invalid
                     if not file_url:
-                        raise SomethingWentWrong("Error uploading file to Cloudinary")
-                    
+                        print("[Error uploading file] : URL not received Deleting job description and analysis title")
+                        job_desc.delete()
+                        analysis_title.delete()
+                        raise SomethingWentWrong("Error uploading file")
 
+                    file_urls.append(file_url)
                     resume = Resume(user=request_user, file=file_url, original_filename=file_name)
                     resume_instances.append(resume)
 
@@ -111,6 +122,15 @@ class AnalyzeResumeView(APIView):
                             "text": resume_text
                         })
                 except Exception as e:
+                    # delete the job description and analysis title if the resume is invalid
+                    print("[Error processing resume] : Deleting job description and analysis title")
+                    job_desc.delete()
+                    analysis_title.delete()
+                    if file_url:
+                        # delete the file from AWS S3
+                        delete_files_from_aws([file_url])
+
+
                     print(f"[Resume Processing Error] {file_name}: {e}")
                     raise SomethingWentWrong(f"Something went wrong while processing resume {file_name}")
 
@@ -130,7 +150,14 @@ class AnalyzeResumeView(APIView):
             # Generate a unique analysis ID for this batch of analyses
             analysis_uuid = uuid.uuid4()
 
+            # delete the job description and analysis title if the analysis is invalid
             if not results or "analyses" not in results:
+                job_desc.delete()
+                analysis_title.delete()
+                Resume.objects.filter(id__in=[r.id for r in resumes if r.id]).delete()
+                if file_urls:
+                    delete_files_from_aws(file_urls)
+                print("[Error analyzing resumes] : Invalid analysis result. Deleting job description and analysis title, and resume files")
                 raise SomethingWentWrong("Error analyzing resumes: Invalid analysis result.")
 
             # Prepare a list of AnalysisResult objects to save in bulk
@@ -138,6 +165,7 @@ class AnalyzeResumeView(APIView):
                 AnalysisResult(
                     resume_id=analysis["resume_id"],
                     job_description=job_desc,
+                    title=analysis_title,
                     score=analysis["score"],
                     strengths=analysis["strengths"],
                     improvements=analysis["improvements"],
@@ -149,12 +177,6 @@ class AnalyzeResumeView(APIView):
 
             # Batch insert AnalysisResult objects into the database
             AnalysisResult.objects.bulk_create(analysis_results)
-
-            # Create AnalysisTitles object
-            AnalysisTitles.objects.create(
-                title=title,
-                analysis=analysis_uuid
-            )
 
             response = {
                 "analysis": str(analysis_uuid),
@@ -213,43 +235,30 @@ class GroupResultsByAnalysisView(APIView):
         try:
             user = request.user
 
-            # Aggregate the results by analysis UUID (analysis field) but only for the current user's resumes
+            # Subquery to get one title per group (e.g., the latest one)
+            title_subquery = AnalysisResult.objects.filter(
+                analysis=OuterRef('analysis')
+            ).order_by('-analysis_date').values('title__text')[:1]
+
             analysis_results = AnalysisResult.objects.filter(
-                resume__user=user  # Filter by the user associated with the resume
+                resume__user=user
             ).values('analysis').annotate(
                 resume_count=Count('id'),
                 avg_score=Avg('score'),
-                date=Max('analysis_date')
+                date=Max('analysis_date'),
+                title=Subquery(title_subquery)
             ).order_by('analysis')
 
-            # Prepare a list to store grouped results
-            grouped_results = []
-
-            for result in analysis_results:
-                # Get the title for this analysis
-                try:
-                    title_obj = AnalysisTitles.objects.get(analysis=result['analysis'])
-                    title = title_obj.title
-                except AnalysisTitles.DoesNotExist:
-                    title = "Untitled"
-
-                grouped_results.append({
-                    'analysis_uuid': str(result['analysis']),
-                    'resume_count': result['resume_count'],
-                    'avg_score': round(result['avg_score'], 2),
-                    'date': result['date'],
-                    'title': title
-                })
-
-            # Send the grouped results as a response
             return ApiResponse.success(
                 message="Grouped results fetched successfully", 
-                data=grouped_results, 
+                data=analysis_results, 
                 status_code=status.HTTP_200_OK
             )
+
         except Exception as e:
             print(f"[Group Results Error] : {e}")
-            raise SomethingWentWrong(f"Something went wrong while fetching grouped results")
+            raise SomethingWentWrong("Something went wrong while fetching grouped results")
+
 
 
 
@@ -275,18 +284,13 @@ class GetAnalysisByAnalysisUUIDView(APIView):
 
             # Get analysis results and add resume details
             analysis_results_data = AnalysisResultSerializer(analysis_results, many=True).data
-            job_description_data = analysis_results_data[0]['job_description']
 
-            for result in analysis_results_data:
-                resume = Resume.objects.get(id=result['resume']['id'])
-                resume_data = ResumeSerializer(resume).data
-                result['resume_details'] = resume_data
+            title = analysis_results.first().title.text
 
             response = {
-                'job_description': job_description_data,
-                'results': analysis_results_data
+                "title": title,
+                "results": analysis_results_data
             }
-
 
             return ApiResponse.success(
                 message="Analysis results fetched successfully", 
@@ -328,19 +332,18 @@ class DeleteAllAnalysisResultsView(APIView):
 
             # Now delete the AnalysisResults, Resumes, and JobDescriptions
             job_ids = list(results.values_list('job_description_id', flat=True))
-
-            # Get all analysis UUIDs
-            analysis_uuids = list(results.values_list('analysis', flat=True))
+            title_ids = list(results.values_list('title_id', flat=True))
 
             with transaction.atomic():
                 results.delete()
                 resumes.delete()
                 JobDescription.objects.filter(id__in=job_ids, user=user).delete()
-                AnalysisTitles.objects.filter(analysis__in=analysis_uuids).delete()
+                AnalysisTitles.objects.filter(id__in=title_ids).delete()
             
             # Delete the files first (Cloudinary deletion)
             if file_urls:
-                 delete_multiple_files_by_urls(file_urls, folder_name=RESUME_FOLDER)
+                # delete_multiple_files_by_urls(file_urls, folder_name=RESUME_FOLDER)
+                delete_files_from_aws(file_urls)
                 
 
             # Return a success response
@@ -381,20 +384,25 @@ class DeleteAnalysisGroupView(APIView):
                 raise PermissionDenied("You do not have permission to delete this analysis group.")
 
             # Collect IDs before deleting results
-            resume_ids = list(results.values_list('resume_id', flat=True))
-            job_ids = list(results.values_list('job_description_id', flat=True))
+            resume_ids = list(results.values_list('resume_id', flat=True).distinct())
+            resume_files = list(Resume.objects.filter(id__in=resume_ids).values_list('file', flat=True).distinct())
+            job_ids = list(results.values_list('job_description_id', flat=True).distinct())
+            title_ids = list(results.values_list('title_id', flat=True).distinct())
 
-            # Collect the URLs of the associated files for deletion
-            resume_files = list(Resume.objects.filter(id__in=resume_ids).values_list('file', flat=True))
             
+            print("[Delete Analysis Group] : Deleting analysis results, resumes, job descriptions, and analysis titles")
+            print("Deleting Resume Ids: ", resume_ids)
+            print("Deleting Job Ids: ", job_ids)
+            print("Deleting Title Ids: ", title_ids)
+            print("Deleting Resume Files: ", resume_files)
+
             with transaction.atomic():
                 results.delete()
                 Resume.objects.filter(id__in=resume_ids, user=user).delete()
                 JobDescription.objects.filter(id__in=job_ids, user=user).delete()
-                AnalysisTitles.objects.filter(analysis=analysis_uuid).delete()
-
-            if resume_files:
-                delete_multiple_files_by_urls(resume_files, folder_name=RESUME_FOLDER)
+                AnalysisTitles.objects.filter(id__in=title_ids).delete()
+                if resume_files:
+                    delete_files_from_aws(resume_files)
 
             # return Response
             return ApiResponse.success(
@@ -422,48 +430,47 @@ class DeleteSingleAnalysisResultView(APIView):
     @delete_single_analysis_result_delete
     def delete(self, request, analysis_result_id, *args, **kwargs):
         try:
-            result = AnalysisResult.objects.get(id=analysis_result_id)
+            result = AnalysisResult.objects.select_related("resume", "job_description", "title").get(id=analysis_result_id)
 
             if result.resume.user != request.user:
-                raise PermissionDenied(
-                    "You do not have permission to delete this analysis result."
-                )
+                raise PermissionDenied("You do not have permission to delete this analysis result.")
 
             resume = result.resume
             job_description = result.job_description
-
-            # Collect the URL of the resume file for deletion
+            title = result.title
             resume_file_url = resume.file
-            resume_files = [resume_file_url]  # Prepare the list of URLs to delete
 
             with transaction.atomic():
-                # Check if there are other analysis results for this job description
-                other_results_exist = AnalysisResult.objects.filter(
-                    job_description=job_description
-                ).exclude(id=analysis_result_id).exists()
-
                 result.delete()
-                resume.delete()
-                
-                # Only delete job description if no other analysis results reference it
-                if not other_results_exist:
+
+                # Delete resume only if not referenced elsewhere
+                if not AnalysisResult.objects.filter(resume=resume).exists():
+                    resume.delete()
+                    if resume_file_url:
+                        # delete_multiple_files_by_urls([resume_file_url], folder_name=RESUME_FOLDER)
+                        delete_files_from_aws([resume_file_url])
+
+                # Delete job_description if unused
+                if not AnalysisResult.objects.filter(job_description=job_description).exists():
                     job_description.delete()
 
-            if resume_file_url and resume_files:
-                delete_multiple_files_by_urls(resume_files, folder_name=RESUME_FOLDER)
+                # Delete analysis title if no result references it
+                if not AnalysisResult.objects.filter(title=title).exists():
+                    title.delete()
 
-            # return Response
             return ApiResponse.success(
                 message=f"AnalysisResult {analysis_result_id} and related data deleted.",
                 status_code=status.HTTP_204_NO_CONTENT
             )
+
         except AnalysisResult.DoesNotExist:
             raise NotFound("AnalysisResult not found.")
-        except PermissionDenied as e:
-            raise e
+        except PermissionDenied:
+            raise
         except Exception as e:
-            print(f"[Delete Single Analysis Result Error] : {e}")
-            raise SomethingWentWrong(f"Something went wrong while deleting analysis result by ID")
+            print(f"[Delete Single Analysis Result Error]: {e}")
+            raise SomethingWentWrong("Something went wrong while deleting the analysis result.")
+
 
 
 
@@ -487,7 +494,7 @@ class GetRecentAnalysisResultsView(APIView):
                 AnalysisResult.objects
                 .filter(resume__user=user)
                 .order_by('-analysis_date')
-                .select_related('resume', 'job_description')
+                .select_related('resume', 'title')
                 .prefetch_related('resume__user')  # if needed
                 .only(  # Specify only needed fields
                     'id',
@@ -498,18 +505,12 @@ class GetRecentAnalysisResultsView(APIView):
                     'resume__id',
                     'resume__original_filename',
                     'resume__file',
-                    'job_description__text'
+                    'title__text'
                 )[:limit]
             )
 
             # Get analysis UUIDs for batch title fetching
             analysis_uuids = {result.analysis for result in results}
-            
-            # Fetch all titles in one query
-            titles = {
-                title.analysis: title.title 
-                for title in AnalysisTitles.objects.filter(analysis__in=analysis_uuids)
-            }
 
             # Group by analysis UUID
             grouped = defaultdict(list)
@@ -531,9 +532,9 @@ class GetRecentAnalysisResultsView(APIView):
                     })
 
                 response_data.append({
-                    "id": str(first.id),
+                    "id": first.id,
                     "analysis": str(analysis_uuid),
-                    "title": titles.get(analysis_uuid, f"{first.job_description.text} Analysis"),
+                    "title": first.title.text,
                     "analysis_date": first.analysis_date.date(),
                     "resumes": resumes_data
                 })
