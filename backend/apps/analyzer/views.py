@@ -76,7 +76,7 @@ class AnalyzeResumeView(APIView):
                 raise BadRequest("Title and job description are required")
 
             # check if the user has enough credits to deduct
-            can_deduct_credits(request_user, settings.PRICE_PER_RESUME)
+            # can_deduct_credits(request_user, settings.PRICE_PER_RESUME)
 
             # check if the user has reached the maximum number of files for their plan
             check_file_count_with_user_plan(request_user, len(resume_files))

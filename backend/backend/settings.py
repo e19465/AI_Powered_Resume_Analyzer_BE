@@ -2,6 +2,7 @@ import os
 import sys
 from pathlib import Path
 from datetime import timedelta
+import dj_database_url
 from django.core.management.utils import get_random_secret_key
 from dotenv import load_dotenv
 load_dotenv()
@@ -26,8 +27,8 @@ LLM_API_KEY = os.environ.get('LLM_API_KEY')
 LLM_MODEL = os.environ.get('LLM_MODEL')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DEBUG', 'False') == 'True'
-# DEBUG = False
+# DEBUG = os.environ.get('DEBUG', 'False') == 'True'
+DEBUG = False
 
 # SECURITY WARNING: define the correct hosts in production!
 ALLOWED_HOSTS = os.environ.get('APP_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
@@ -35,7 +36,6 @@ ALLOWED_HOSTS = os.environ.get('APP_ALLOWED_HOSTS', 'localhost,127.0.0.1').split
 
 API_VERSION = os.environ.get('API_VERSION', 'v1')
 API_PREFIX = f"api/{API_VERSION}"
-BE_DOMAIN = os.environ.get('BE_DOMAIN')
 DOMAIN = os.environ.get('SITE_URL')
 SITE_NAME = os.environ.get('SITE_NAME', 'Resume Analyzer')
 SITE_URL = os.environ.get('SITE_URL', '')
@@ -129,7 +129,7 @@ DJOSER = {
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    # 'whitenoise.middleware.WhiteNoiseMiddleware', # Add this to production settings
+    'whitenoise.middleware.WhiteNoiseMiddleware', # Add this to production settings
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -166,11 +166,26 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.sqlite3',
+#         'NAME': BASE_DIR / 'db.sqlite3',
+#     }
+# }
+# Connect PostgreSQL database using Neon
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.postgresql',
+#         'NAME': os.environ.get('DATABASE_NAME'),
+#         'USER': os.environ.get('DATABASE_USER'),
+#         'PASSWORD': os.environ.get('DATABASE_PASSWORD'),
+#         'HOST': os.environ.get('DATABASE_HOST'),
+#         'PORT': os.environ.get('DATABASE_PORT', '5432'),
+#         'OPTIONS': {'sslmode': 'require'},
+#     }
+# }
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    'default': dj_database_url.parse(os.environ.get('DATABASE_URL', ''))
 }
 
 
@@ -204,17 +219,20 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 # in production, if we use whitenoise, we need to set STATIC_ROOT = BASE_DIR / 'staticfiles' and STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_URL = '/static/'
-# STATIC_ROOT = BASE_DIR / 'staticfiles' # Add this to production settings
+STATIC_ROOT = BASE_DIR / 'staticfiles' # Add this to production settings
 STATICFILES_DIRS = [BASE_DIR / 'static']
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+# If you just want compression
+# STATICFILES_STORAGE = "whitenoise.storage.CompressedStaticFilesStorage"
+
 
 # Add this to production settings
-# STORAGES = {
-#     "staticfiles": {
-#         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
-#     }
-# }
+STORAGES = {
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    }
+}
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
